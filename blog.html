@@ -277,11 +277,98 @@ function showPost(p){
   var cover=q('postCover');
   if(p.cover_url){cover.src=p.cover_url;cover.alt=p.title||'';cover.hidden=false}
   else{cover.hidden=true;cover.removeAttribute('src')}
+  
+  // Set meta tags for SEO
+  var metaTitle = p.meta_title || p.title || 'Blog | Naincy Dhull';
+  var metaDesc = p.meta_description || p.excerpt || 'Digital marketing, SEO, websites, AI tools and lessons from building for the web.';
+  document.title = metaTitle;
+  var ogTitle = document.querySelector('meta[property="og:title"]');
+  var ogDesc = document.querySelector('meta[property="og:description"]');
+  var twitterTitle = document.querySelector('meta[name="twitter:title"]');
+  var twitterDesc = document.querySelector('meta[name="twitter:description"]');
+  if(ogTitle) ogTitle.setAttribute('content', metaTitle);
+  if(ogDesc) ogDesc.setAttribute('content', metaDesc);
+  if(twitterTitle) twitterTitle.setAttribute('content', metaTitle);
+  if(twitterDesc) twitterDesc.setAttribute('content', metaDesc);
+  if(p.cover_url){
+    var ogImg = document.querySelector('meta[property="og:image"]');
+    var twitterImg = document.querySelector('meta[name="twitter:image"]');
+    if(ogImg) ogImg.setAttribute('content', p.cover_url);
+    if(twitterImg) twitterImg.setAttribute('content', p.cover_url);
+  }
+  
+  // Apply font size
+  var postBody = q('postBody');
+  if(p.font_size){
+    postBody.style.fontSize = p.font_size === 'small' ? '15px' : p.font_size === 'medium' ? '17px' : p.font_size === 'large' ? '19px' : '';
+  } else {
+    postBody.style.fontSize = '';
+  }
+  
   renderBody(p.content);
+  
+  // Render FAQs
+  var faqContainer = q('postFAQs') || (function(){
+    var div = document.createElement('div');
+    div.id = 'postFAQs';
+    div.style.marginTop = '40px';
+    postBody.parentNode.insertBefore(div, postBody.nextSibling);
+    return div;
+  })();
+  faqContainer.innerHTML = '';
+  if(p.faqs && p.faqs.length){
+    var faqTitle = document.createElement('h2');
+    faqTitle.textContent = 'Frequently Asked Questions';
+    faqTitle.style.marginBottom = '20px';
+    faqContainer.appendChild(faqTitle);
+    p.faqs.forEach(function(faq){
+      if(faq.question){
+        var item = document.createElement('div');
+        item.style.marginBottom = '16px';
+        item.style.padding = '16px';
+        item.style.background = 'var(--card)';
+        item.style.border = '1px solid var(--line)';
+        item.style.borderRadius = '8px';
+        var qEl = document.createElement('h3');
+        qEl.textContent = faq.question;
+        qEl.style.margin = '0 0 8px';
+        qEl.style.fontSize = '18px';
+        item.appendChild(qEl);
+        if(faq.answer){
+          var aEl = document.createElement('p');
+          aEl.textContent = faq.answer;
+          aEl.style.margin = '0';
+          aEl.style.color = 'var(--mute)';
+          item.appendChild(aEl);
+        }
+        faqContainer.appendChild(item);
+      }
+    });
+  }
+  
+  // Render author
+  var authorContainer = q('postAuthor') || (function(){
+    var div = document.createElement('div');
+    div.id = 'postAuthor';
+    div.style.marginTop = '24px';
+    div.style.paddingTop = '24px';
+    div.style.borderTop = '1px solid var(--line)';
+    postBody.parentNode.insertBefore(div, postBody.nextSibling);
+    return div;
+  })();
+  authorContainer.innerHTML = '';
+  if(p.author_name){
+    var authorEl = document.createElement('p');
+    authorEl.style.margin = '0';
+    authorEl.style.fontSize = '15px';
+    authorEl.style.color = 'var(--mute)';
+    authorEl.innerHTML = '<strong>By:</strong> ' + esc(p.author_name);
+    authorContainer.appendChild(authorEl);
+  }
+  
   var tags=q('postTags');tags.replaceChildren();
   (p.tags||[]).forEach(function(t){var s=document.createElement('span');s.textContent=t;tags.appendChild(s)});
   listBox.hidden=true;status.hidden=true;view.hidden=false;
-  document.title=(p.title||'Blog')+' | Naincy Dhull';
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function showList(){

@@ -556,17 +556,55 @@ dialog h2{font-size:26px}
 </div>
 <label>Excerpt <span class="hint">blog list par dikhne wala chhota intro</span><textarea id="b_excerpt" rows="2" maxlength="400"></textarea></label>
 <label>Content *<span class="hint">blank line se naya paragraph, "## " se heading, "- " se list</span><textarea id="b_content" rows="12" maxlength="20000" required></textarea></label>
+<div style="margin-top:8px"><button type="button" class="ghost small" id="b_aiGenerate">✨ Generate with AI (placeholder)</button></div>
+
+<fieldset style="margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:8px">
+<legend>Categories & Tags</legend>
 <div class="two">
+<label>Categories <span class="hint">comma se alag (e.g. SEO, Marketing, AI)</span><input id="b_categories" maxlength="200" placeholder="SEO, Marketing, AI"></label>
 <label>Tags <span class="hint">comma se alag</span><input id="b_tags" maxlength="200" placeholder="SEO, Marketing"></label>
-<label>Status<select id="b_status"><option value="published">Published</option><option value="draft">Draft</option></select></label>
 </div>
-<label>Publish date<input id="b_date" type="date"></label>
-<div>
-<label>Cover image <span class="hint">optional; resize hokar upload hoti hai</span><input id="b_coverFile" type="file" accept="image/*"></label>
+</fieldset>
+
+<fieldset style="margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:8px">
+<legend>Cover Image</legend>
+<div class="two">
+<label>Upload <span class="hint">optional; resize hokar upload hoti hai</span><input id="b_coverFile" type="file" accept="image/*"></label>
+<label>Or Image URL <span class="hint">https://...</span><input id="b_coverUrlInput" type="url" placeholder="https://example.com/image.jpg"></label>
+</div>
 <div class="photos" id="b_coverPrev" style="margin-top:12px"></div>
 <input type="hidden" id="b_coverUrl">
 <div style="margin-top:10px"><button type="button" class="ghost small" id="b_coverClear">Remove cover</button></div>
+</fieldset>
+
+<fieldset style="margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:8px">
+<legend>SEO (Meta Tags)</legend>
+<div class="two">
+<label>Meta Title <span class="hint">max 60 words</span><input id="b_meta_title" maxlength="360" placeholder="Auto-filled from title if empty"></label>
+<label>Meta Description <span class="hint">max 160 words</span><input id="b_meta_description" maxlength="960" placeholder="Auto-filled from excerpt if empty"></label>
 </div>
+</fieldset>
+
+<fieldset style="margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:8px">
+<legend>FAQs (Optional)</legend>
+<p class="hint" style="margin:0 0 12px">Har FAQ ke liye question aur answer likhein. "Add FAQ" dabayein.</p>
+<div id="b_faqs_list" class="list"></div>
+<button type="button" class="ghost small" id="b_faqAdd">+ Add FAQ</button>
+</fieldset>
+
+<fieldset style="margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:8px">
+<legend>Display Options</legend>
+<div class="two">
+<label>Font Size <select id="b_font_size"><option value="">Default</option><option value="small">Small (15px)</option><option value="medium">Medium (17px)</option><option value="large">Large (19px)</option></select></label>
+<label>Author Name <span class="hint">custom author name; khaali chhode to default use hoga</span><input id="b_author_name" maxlength="80" placeholder="Naincy Dhull"></label>
+</div>
+</fieldset>
+
+<div class="two">
+<label>Status <select id="b_status"><option value="published">Published</option><option value="draft">Draft</option></select></label>
+<label>Publish Date <input id="b_date" type="date"></label>
+</div>
+
 <div class="err" id="postEditorErr" role="alert"></div>
 <div class="actions"><button type="button" class="ghost" id="postCancelBtn">Cancel</button><button type="submit" id="postSaveBtn">Save</button></div>
 </form>
@@ -1060,9 +1098,15 @@ var SETUP_SQL=[
 '  content      text not null default \'\',',
 '  cover_url    text,',
 '  tags         text[] not null default \'{}\',',
+'  categories   text[] not null default \'{}\',',
 '  status       text not null default \'published\' check (status in (\'draft\',\'published\')),',
 '  published_at timestamptz not null default now(),',
-'  created_at   timestamptz not null default now()',
+'  created_at   timestamptz not null default now(),',
+'  meta_title   text,',
+'  meta_description text,',
+'  faqs         jsonb not null default \'[]\'::jsonb,',
+'  font_size    text,',
+'  author_name  text',
 ');',
 'grant select on table public.posts to anon;',
 'grant select, insert, update, delete on table public.posts to authenticated;',
@@ -1115,9 +1159,15 @@ var FIX_SQL=[
 '  content      text not null default \'\',',
 '  cover_url    text,',
 '  tags         text[] not null default \'{}\',',
+'  categories   text[] not null default \'{}\',',
 '  status       text not null default \'published\' check (status in (\'draft\',\'published\')),',
 '  published_at timestamptz not null default now(),',
-'  created_at   timestamptz not null default now()',
+'  created_at   timestamptz not null default now(),',
+'  meta_title   text,',
+'  meta_description text,',
+'  faqs         jsonb not null default \'[]\'::jsonb,',
+'  font_size    text,',
+'  author_name  text',
 ');',
 'grant select on table public.posts to anon;',
 'grant select, insert, update, delete on table public.posts to authenticated;',
@@ -1263,13 +1313,15 @@ var F={
   edu:[{k:'badge',l:'Year / badge',ph:'2024'},{k:'title',l:'Title',ph:'Class 10th'},{k:'percent',l:'Percent (optional)',ph:'79'},{k:'desc',l:'Description',t:'textarea'}],
   skills:[{k:'title',l:'Skill title',ph:'Web development'},{k:'desc',l:'Description',t:'textarea'}],
   tools:[{k:'name',l:'Tool name',ph:'ChatGPT'},{k:'icon',l:'Icon image URL (optional)',ph:'https://… (chhod sakte hain)'}],
-  contact:[{k:'label',l:'Label',ph:'Email'},{k:'value',l:'Value',ph:'you@example.com'},{k:'href',l:'Link',ph:'https://…  ya  mailto:…'},{k:'type',l:'Type',t:'select',opts:['email','linkedin','github','instagram','whatsapp','phone','location','website','other']}]
+  contact:[{k:'label',l:'Label',ph:'Email'},{k:'value',l:'Value',ph:'you@example.com'},{k:'href',l:'Link',ph:'https://…  ya  mailto:…'},{k:'type',l:'Type',t:'select',opts:['email','linkedin','github','instagram','whatsapp','phone','location','website','other']}],
+  faqs:[{k:'question',l:'Question'},{k:'answer',l:'Answer',t:'textarea'}]
 };
 wireList('#aboutCards','#aboutCardsAdd',{title:'',text:''});
 wireList('#eduItems','#eduItemsAdd',{badge:'',title:'',percent:'',desc:''});
 wireList('#skillCards','#skillCardsAdd',{title:'',desc:''});
 wireList('#toolList','#toolListAdd',{name:'',icon:''});
 wireList('#contactItems','#contactItemsAdd',{label:'',value:'',href:'',type:'other'});
+wireList('#b_faqs_list','#b_faqAdd',{question:'',answer:''});
 
 /* ---------- fill forms ---------- */
 function fillAll(){
@@ -1601,21 +1653,22 @@ function renderPosts(){
   if(!posts.length){box.appendChild(el('p','empty','Abhi koi post nahi hai — "+ Add post" dabayein.'));return}
   var table=el('table');
   var thead=el('thead'),trh=el('tr');
-  ['Cover','Title','Status','Date','Actions'].forEach(function(h){trh.appendChild(el('th',null,h))});
+  ['Cover','Title','Categories','Status','Date','Actions'].forEach(function(h){trh.appendChild(el('th',null,h))});
   thead.appendChild(trh);table.appendChild(thead);
   var tbody=el('tbody');
   posts.forEach(function(p){
     var tr=el('tr'),th=el('td','thumb');
     if(p.cover_url){var im=el('img');im.alt='';im.src=p.cover_url;th.appendChild(im)}else th.textContent='No cover';
     var meta=el('td','meta');meta.appendChild(el('b',null,p.title||'Untitled'));
-    meta.appendChild(el('span',null,'blog.html#'+(p.slug||'')));
+    meta.appendChild(el('span',null,'/blog.html#'+(p.slug||'')));
+    var tdCats=el('td');tdCats.textContent=(p.categories||[]).join(', ')||'—';
     var tdStatus=el('td');tdStatus.textContent=p.status==='draft'?'Draft':'Published';
     var tdDate=el('td');tdDate.textContent=fmtDate(p.published_at)||'—';
     var acts=el('td','acts'),eb=el('button','ghost small','Edit'),db=el('button','danger small','Delete');
     eb.addEventListener('click',function(){openPostEditor(p)});
     db.addEventListener('click',function(){removePost(p)});
     acts.append(eb,db);
-    tr.append(th,meta,tdStatus,tdDate,acts);tbody.appendChild(tr);
+    tr.append(th,meta,tdCats,tdStatus,tdDate,acts);tbody.appendChild(tr);
   });
   table.appendChild(tbody);box.appendChild(table);
 }
@@ -1641,11 +1694,18 @@ function openPostEditor(p){
   $('#b_slug').value=p?p.slug||'':'';
   $('#b_excerpt').value=p?p.excerpt||'':'';
   $('#b_content').value=p?p.content||'':'';
+  $('#b_categories').value=p&&p.categories?p.categories.join(', '):'';
   $('#b_tags').value=p&&p.tags?p.tags.join(', '):'';
+  $('#b_meta_title').value=p?p.meta_title||'':'';
+  $('#b_meta_description').value=p?p.meta_description||'':'';
+  $('#b_font_size').value=p?p.font_size||'':'';
+  $('#b_author_name').value=p?p.author_name||'';
   $('#b_status').value=p&&p.status==='draft'?'draft':'published';
   $('#b_date').value=p?fmtDate(p.published_at):fmtDate(new Date().toISOString());
   $('#b_coverFile').value='';
+  $('#b_coverUrlInput').value='';
   drawCover();
+  fillList('#b_faqs_list',p&&p.faqs?p.faqs:[],F.faqs,{question:'',answer:''});
   $('#postEditor').showModal();
 }
 $('#b_coverFile').addEventListener('change',async function(e){
@@ -1657,7 +1717,21 @@ $('#b_coverFile').addEventListener('change',async function(e){
   }catch(ex){toast(nice(ex),true)}
   e.target.disabled=false;e.target.value='';
 });
-$('#b_coverClear').addEventListener('click',function(){postCover='';drawCover()});
+$('#b_coverUrlInput').addEventListener('change',function(e){
+  var url=e.target.value.trim();
+  if(url&&safeImgUrl(url)){
+    postCover=url;
+    drawCover();
+    toast('Cover URL set');
+  }
+});
+$('#b_coverClear').addEventListener('click',function(){postCover='';drawCover();$('#b_coverUrlInput').value=''});
+$('#b_aiGenerate').addEventListener('click',function(){
+  var title=$('#b_title').value.trim();
+  if(!title){toast('Pehlay title likhein',true);return}
+  toast('AI generation placeholder — integrate your preferred AI API here');
+  // Example: call your AI API with the title and populate b_content, b_excerpt, b_meta_title, b_meta_description
+});
 $('#addPostBtn').addEventListener('click',function(){openPostEditor(null)});
 $('#postCancelBtn').addEventListener('click',function(){$('#postEditor').close()});
 $('#refreshPosts').addEventListener('click',loadPosts);
@@ -1670,16 +1744,22 @@ $('#postForm').addEventListener('submit',async function(e){
   btn.disabled=true;btn.textContent='Saving…';
   try{
     var dateVal=$('#b_date').value;
-    var payload={
-      title:title,
-      slug:uniqueSlug(postSlug($('#b_slug').value||title),editingPost&&editingPost.id),
-      excerpt:$('#b_excerpt').value.trim()||null,
-      content:content,
-      cover_url:postCover||null,
-      tags:$('#b_tags').value.split(',').map(function(s){return s.trim()}).filter(Boolean),
-      status:$('#b_status').value==='draft'?'draft':'published',
-      published_at:dateVal?new Date(dateVal+'T09:00:00').toISOString():new Date().toISOString()
-    };
+var payload={
+  title:title,
+  slug:uniqueSlug(postSlug($('#b_slug').value||title),editingPost&&editingPost.id),
+  excerpt:$('#b_excerpt').value.trim()||null,
+  content:content,
+  cover_url:postCover||null,
+  tags:$('#b_tags').value.split(',').map(function(s){return s.trim()}).filter(Boolean),
+  categories:$('#b_categories').value.split(',').map(function(s){return s.trim()}).filter(Boolean),
+  meta_title:$('#b_meta_title').value.trim()||null,
+  meta_description:$('#b_meta_description').value.trim()||null,
+  faqs:readList($('#b_faqs_list')).filter(function(x){return x.question||x.answer}),
+  font_size:$('#b_font_size').value||null,
+  author_name:$('#b_author_name').value.trim()||null,
+  status:$('#b_status').value==='draft'?'draft':'published',
+  published_at:dateVal?new Date(dateVal+'T09:00:00').toISOString():new Date().toISOString()
+};
     var r=editingPost?await sb.from('posts').update(payload).eq('id',editingPost.id).select():await sb.from('posts').insert(payload).select();
     if(r.error)throw r.error;
     if(editingPost&&editingPost.cover_url&&editingPost.cover_url!==payload.cover_url)removeFiles([editingPost.cover_url]);
