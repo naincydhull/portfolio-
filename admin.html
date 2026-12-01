@@ -230,6 +230,7 @@ dialog h2{font-size:26px}
 <a data-tab="education" href="#"><span>Education</span></a>
 <a data-tab="skills" href="#"><span>Skills</span></a>
 <a data-tab="projects" href="#"><span>Projects</span></a>
+<a data-tab="blog" href="#"><span>Blog</span></a>
 <a data-tab="contact" href="#"><span>Contact</span></a>
 <a data-tab="settings" href="#"><span>Settings</span></a>
 <a data-tab="messages" href="#"><span>Messages</span><span class="badge" id="msgCount" hidden>0</span></a>
@@ -278,7 +279,7 @@ dialog h2{font-size:26px}
 <h1 class="editable" id="dashName" data-edit="#p_first" title="Click to edit">Naincy Dhull</h1>
 <div class="dash-tag editable" id="dashTag" data-edit="#p_tagline" title="Click to edit">Digital Marketing &amp; Web Development</div>
 <p class="dash-intro editable" id="dashIntro" data-edit="#p_intro" title="Click to edit">I build websites and small products with AI-assisted development, and help businesses grow online through digital marketing.</p>
-<div class="dash-ctas"><button type="button" class="a editable" id="dashCta1" data-edit="#p_cta1" title="Click to edit">View Projects</button><button type="button" class="b editable" id="dashCta2" data-edit="#p_cta2" title="Click to edit">Contact Me</button></div>
+<div class="dash-ctas"><button type="button" class="a editable" id="dashCta1" data-edit="#p_cta1" title="Click to edit">View Projects</button><button type="button" class="b editable" id="dashCta2" data-edit="#p_cta2" title="Click to edit">Contact Me</button><a class="b" href="blog.html" target="_blank" rel="noopener">Blog</a></div>
 </div>
 <div class="photo-frame editable" data-edit="#p_heroFile" title="Click to change photo"><img id="dashPhoto" class="dash-photo" src="images/hero-photo.webp" alt="Naincy Dhull, digital marketer from Kaithal"></div>
 </div>
@@ -456,6 +457,13 @@ dialog h2{font-size:26px}
 <div class="list" id="projList"></div>
 </div>
 
+<!-- ============ BLOG ============ -->
+<div id="tab-blog" hidden>
+<div class="bar"><h2>Blog posts</h2><button class="ghost" id="refreshPosts">Refresh</button><button id="addPostBtn">+ Add post</button></div>
+<p class="hint" style="margin-top:-8px">Blog posts alag page <b>blog.html</b> par dikhte hain. Draft posts website par nahi dikhte. Post par click karne se poora post usi blog page par khulta hai.</p>
+<div class="list" id="postList"></div>
+</div>
+
 <!-- ============ CONTACT ============ -->
 <div id="tab-contact" hidden>
 <div class="bar"><h2>Contact</h2><button type="button" class="saveTab" data-key="contact">Save changes</button></div>
@@ -537,6 +545,30 @@ dialog h2{font-size:26px}
 </div>
 <div class="err" id="editorErr" role="alert"></div>
 <div class="actions"><button type="button" class="ghost" id="cancelBtn">Cancel</button><button type="submit" id="saveBtn">Save</button></div>
+</form>
+</dialog>
+<dialog id="postEditor">
+<form id="postForm" method="dialog">
+<h2 id="postEditorTitle">Add post</h2>
+<div class="two">
+<label>Title *<input id="b_title" maxlength="140" required></label>
+<label>Slug <span class="hint">URL ke liye; khaali chhoden to title se ban jayega</span><input id="b_slug" maxlength="140" placeholder="my-first-post"></label>
+</div>
+<label>Excerpt <span class="hint">blog list par dikhne wala chhota intro</span><textarea id="b_excerpt" rows="2" maxlength="400"></textarea></label>
+<label>Content *<span class="hint">blank line se naya paragraph, "## " se heading, "- " se list</span><textarea id="b_content" rows="12" maxlength="20000" required></textarea></label>
+<div class="two">
+<label>Tags <span class="hint">comma se alag</span><input id="b_tags" maxlength="200" placeholder="SEO, Marketing"></label>
+<label>Status<select id="b_status"><option value="published">Published</option><option value="draft">Draft</option></select></label>
+</div>
+<label>Publish date<input id="b_date" type="date"></label>
+<div>
+<label>Cover image <span class="hint">optional; resize hokar upload hoti hai</span><input id="b_coverFile" type="file" accept="image/*"></label>
+<div class="photos" id="b_coverPrev" style="margin-top:12px"></div>
+<input type="hidden" id="b_coverUrl">
+<div style="margin-top:10px"><button type="button" class="ghost small" id="b_coverClear">Remove cover</button></div>
+</div>
+<div class="err" id="postEditorErr" role="alert"></div>
+<div class="actions"><button type="button" class="ghost" id="postCancelBtn">Cancel</button><button type="submit" id="postSaveBtn">Save</button></div>
 </form>
 </dialog>
 <div id="toast" hidden></div>
@@ -911,6 +943,7 @@ $$('.side nav a').forEach(function(b){b.addEventListener('click',function(e){
   $('#tab-'+b.dataset.tab).hidden=false;
   if(b.dataset.tab==='dashboard')loadDashboard();
   else if(b.dataset.tab==='projects')loadProjects();
+  else if(b.dataset.tab==='blog')loadPosts();
   else if(b.dataset.tab==='messages')loadMessages();
 })});
 
@@ -1018,7 +1051,26 @@ var SETUP_SQL=[
 'drop policy if exists "public read project images" on storage.objects;',
 'create policy "public read project images" on storage.objects for select to anon, authenticated using (bucket_id = \'project-images\');',
 'drop policy if exists "admin manage project images" on storage.objects;',
-'create policy "admin manage project images" on storage.objects for all to authenticated using (bucket_id = \'project-images\') with check (bucket_id = \'project-images\');'
+'create policy "admin manage project images" on storage.objects for all to authenticated using (bucket_id = \'project-images\') with check (bucket_id = \'project-images\');',
+'create table if not exists public.posts (',
+'  id           uuid primary key default gen_random_uuid(),',
+'  slug         text unique not null,',
+'  title        text not null,',
+'  excerpt      text,',
+'  content      text not null default \'\',',
+'  cover_url    text,',
+'  tags         text[] not null default \'{}\',',
+'  status       text not null default \'published\' check (status in (\'draft\',\'published\')),',
+'  published_at timestamptz not null default now(),',
+'  created_at   timestamptz not null default now()',
+');',
+'grant select on table public.posts to anon;',
+'grant select, insert, update, delete on table public.posts to authenticated;',
+'alter table public.posts enable row level security;',
+'drop policy if exists "public read posts" on public.posts;',
+'create policy "public read posts" on public.posts for select to anon using (status = \'published\');',
+'drop policy if exists "admin all posts" on public.posts;',
+'create policy "admin all posts" on public.posts for all to authenticated using (true) with check (true);'
 ].join('\n');
 (function(){
   var a=$('#openSqlEditor');
@@ -1054,7 +1106,26 @@ var FIX_SQL=[
 'drop policy if exists "public read project images" on storage.objects;',
 'create policy "public read project images" on storage.objects for select to anon, authenticated using (bucket_id = \'project-images\');',
 'drop policy if exists "admin manage project images" on storage.objects;',
-'create policy "admin manage project images" on storage.objects for all to authenticated using (bucket_id = \'project-images\') with check (bucket_id = \'project-images\');'
+'create policy "admin manage project images" on storage.objects for all to authenticated using (bucket_id = \'project-images\') with check (bucket_id = \'project-images\');',
+'create table if not exists public.posts (',
+'  id           uuid primary key default gen_random_uuid(),',
+'  slug         text unique not null,',
+'  title        text not null,',
+'  excerpt      text,',
+'  content      text not null default \'\',',
+'  cover_url    text,',
+'  tags         text[] not null default \'{}\',',
+'  status       text not null default \'published\' check (status in (\'draft\',\'published\')),',
+'  published_at timestamptz not null default now(),',
+'  created_at   timestamptz not null default now()',
+');',
+'grant select on table public.posts to anon;',
+'grant select, insert, update, delete on table public.posts to authenticated;',
+'alter table public.posts enable row level security;',
+'drop policy if exists "public read posts" on public.posts;',
+'create policy "public read posts" on public.posts for select to anon using (status = \'published\');',
+'drop policy if exists "admin all posts" on public.posts;',
+'create policy "admin all posts" on public.posts for all to authenticated using (true) with check (true);'
 ].join('\n');
 var editorBase='https://supabase.com/dashboard/project/jgieoxivnciypxxlnzuj/sql/new?content=';
 var fixLink=$('#fix403Admin');if(fixLink)fixLink.href=editorBase+encodeURIComponent(FIX_SQL);
@@ -1489,6 +1560,139 @@ $('#dedupeBtn').addEventListener('click',async function(){
     projects=projects.filter(function(p){return !dups.slice(0,removed).some(function(d){return d.id===p.id})});
     renderProjects();toast(removed+' duplicate project(s) delete ho gaye');loadProjects();
   }
+});
+
+/* =========================================================
+   BLOG POSTS (table: posts) — shown on blog.html
+======================================================== */
+var posts=[];
+function postSlug(s){
+  return String(s||'').toLowerCase().trim()
+    .replace(/[^a-z0-9\s-]/g,'')
+    .replace(/\s+/g,'-')
+    .replace(/-+/g,'-')
+    .replace(/^-|-$/g,'')
+    .slice(0,80);
+}
+function uniqueSlug(slug,id){
+  var base=slug||'post',out=base,n=2;
+  while(posts.some(function(p){return p.id!==id&&String(p.slug||'')===out})){out=base+'-'+(n++)}
+  return out;
+}
+function fmtDate(v){
+  if(!v)return '';
+  var d=new Date(v);
+  return isNaN(d.getTime())?'':d.toISOString().slice(0,10);
+}
+async function loadPosts(){
+  var box=$('#postList');box.replaceChildren();
+  box.appendChild(el('p','empty','Loading posts…'));
+  var r=await sb.from('posts').select('*').order('published_at',{ascending:false});
+  if(r.error){
+    box.replaceChildren();
+    box.appendChild(el('p','empty','Could not load posts: '+nice(r.error)+' — setup.sql run karein.'));
+    return;
+  }
+  posts=r.data||[];
+  renderPosts();
+}
+function renderPosts(){
+  var box=$('#postList');box.replaceChildren();
+  if(!posts.length){box.appendChild(el('p','empty','Abhi koi post nahi hai — "+ Add post" dabayein.'));return}
+  var table=el('table');
+  var thead=el('thead'),trh=el('tr');
+  ['Cover','Title','Status','Date','Actions'].forEach(function(h){trh.appendChild(el('th',null,h))});
+  thead.appendChild(trh);table.appendChild(thead);
+  var tbody=el('tbody');
+  posts.forEach(function(p){
+    var tr=el('tr'),th=el('td','thumb');
+    if(p.cover_url){var im=el('img');im.alt='';im.src=p.cover_url;th.appendChild(im)}else th.textContent='No cover';
+    var meta=el('td','meta');meta.appendChild(el('b',null,p.title||'Untitled'));
+    meta.appendChild(el('span',null,'blog.html#'+(p.slug||'')));
+    var tdStatus=el('td');tdStatus.textContent=p.status==='draft'?'Draft':'Published';
+    var tdDate=el('td');tdDate.textContent=fmtDate(p.published_at)||'—';
+    var acts=el('td','acts'),eb=el('button','ghost small','Edit'),db=el('button','danger small','Delete');
+    eb.addEventListener('click',function(){openPostEditor(p)});
+    db.addEventListener('click',function(){removePost(p)});
+    acts.append(eb,db);
+    tr.append(th,meta,tdStatus,tdDate,acts);tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);box.appendChild(table);
+}
+async function removePost(p){
+  if(!confirm('Delete post "'+(p.title||'')+'"? This cannot be undone.'))return;
+  var r=await sb.from('posts').delete().eq('id',p.id);
+  if(r.error){toast(nice(r.error),true);return}
+  if(p.cover_url)removeFiles([p.cover_url]);
+  posts=posts.filter(function(x){return x.id!==p.id});
+  renderPosts();toast('Post deleted');
+}
+var editingPost=null,postCover='';
+function drawCover(){
+  var box=$('#b_coverPrev');box.replaceChildren();
+  if(postCover){var d=el('div','prev'),im=el('img');im.src=postCover;im.alt='';d.appendChild(im);box.appendChild(d)}
+  $('#b_coverUrl').value=postCover;
+}
+function openPostEditor(p){
+  editingPost=p||null;postCover=(p&&p.cover_url)||'';
+  $('#postEditorErr').textContent='';
+  $('#postEditorTitle').textContent=p?'Edit post':'Add post';
+  $('#b_title').value=p?p.title||'':'';
+  $('#b_slug').value=p?p.slug||'':'';
+  $('#b_excerpt').value=p?p.excerpt||'':'';
+  $('#b_content').value=p?p.content||'':'';
+  $('#b_tags').value=p&&p.tags?p.tags.join(', '):'';
+  $('#b_status').value=p&&p.status==='draft'?'draft':'published';
+  $('#b_date').value=p?fmtDate(p.published_at):fmtDate(new Date().toISOString());
+  $('#b_coverFile').value='';
+  drawCover();
+  $('#postEditor').showModal();
+}
+$('#b_coverFile').addEventListener('change',async function(e){
+  var f=e.target.files&&e.target.files[0];if(!f)return;
+  try{
+    var inp=e.target;inp.disabled=true;
+    postCover=await upload(await compress(f,1400),'blog/'+Date.now()+'.jpg');
+    drawCover();toast('Cover uploaded');
+  }catch(ex){toast(nice(ex),true)}
+  e.target.disabled=false;e.target.value='';
+});
+$('#b_coverClear').addEventListener('click',function(){postCover='';drawCover()});
+$('#addPostBtn').addEventListener('click',function(){openPostEditor(null)});
+$('#postCancelBtn').addEventListener('click',function(){$('#postEditor').close()});
+$('#refreshPosts').addEventListener('click',loadPosts);
+$('#postForm').addEventListener('submit',async function(e){
+  e.preventDefault();
+  var btn=$('#postSaveBtn'),err=$('#postEditorErr');err.textContent='';
+  var title=$('#b_title').value.trim(),content=$('#b_content').value.trim();
+  if(!title){err.textContent='Title likhein.';return}
+  if(!content){err.textContent='Content likhein.';return}
+  btn.disabled=true;btn.textContent='Saving…';
+  try{
+    var dateVal=$('#b_date').value;
+    var payload={
+      title:title,
+      slug:uniqueSlug(postSlug($('#b_slug').value||title),editingPost&&editingPost.id),
+      excerpt:$('#b_excerpt').value.trim()||null,
+      content:content,
+      cover_url:postCover||null,
+      tags:$('#b_tags').value.split(',').map(function(s){return s.trim()}).filter(Boolean),
+      status:$('#b_status').value==='draft'?'draft':'published',
+      published_at:dateVal?new Date(dateVal+'T09:00:00').toISOString():new Date().toISOString()
+    };
+    var r=editingPost?await sb.from('posts').update(payload).eq('id',editingPost.id).select():await sb.from('posts').insert(payload).select();
+    if(r.error)throw r.error;
+    if(editingPost&&editingPost.cover_url&&editingPost.cover_url!==payload.cover_url)removeFiles([editingPost.cover_url]);
+    var saved=(r.data&&r.data[0])||Object.assign({},editingPost||{},payload);
+    if(editingPost){
+      var at=-1;for(var i=0;i<posts.length;i++){if(posts[i].id===editingPost.id){at=i;break}}
+      if(at>=0)posts[at]=saved;else posts.unshift(saved);
+    }else posts.unshift(saved);
+    $('#postEditor').close();renderPosts();
+    toast(payload.status==='draft'?'Draft saved — website par nahi dikhega':'Post published — blog.html par dikhega');
+    loadPosts();
+  }catch(ex){err.textContent=nice(ex)}
+  btn.disabled=false;btn.textContent='Save';
 });
 
 /* =========================================================

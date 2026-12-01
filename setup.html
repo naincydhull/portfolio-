@@ -33,7 +33,7 @@
 <body>
 <div class="card">
   <h1>Ek baar ka setup</h1>
-  <p class="sub">Supabase me <code>site_content</code> table banani hai — bas 3 step. Uske baad admin panel ka warning hamesha ke liye chala jayega.</p>
+  <p class="sub">Supabase me <code>site_content</code> aur <code>posts</code> (blog) table banani hai — bas 3 step. Uske baad admin panel ka warning hamesha ke liye chala jayega.</p>
 
   <div class="step">
     <div class="num">1</div>
@@ -194,8 +194,41 @@ create policy "admin manage project images"
   using (bucket_id = 'project-images') with check (bucket_id = 'project-images');
 
 -- ------------------------------------------------------------
+-- 5) Blog posts (blog.html)
+-- ------------------------------------------------------------
+create table if not exists public.posts (
+  id           uuid primary key default gen_random_uuid(),
+  slug         text unique not null,
+  title        text not null,
+  excerpt      text,
+  content      text not null default '',
+  cover_url    text,
+  tags         text[] not null default '{}',
+  status       text not null default 'published' check (status in ('draft','published')),
+  published_at timestamptz not null default now(),
+  created_at   timestamptz not null default now()
+);
+
+grant select on table public.posts to anon;
+grant select, insert, update, delete on table public.posts to authenticated;
+alter table public.posts enable row level security;
+
+drop policy if exists "public read posts" on public.posts;
+create policy "public read posts"
+  on public.posts for select
+  to anon
+  using (status = 'published');
+
+drop policy if exists "admin all posts" on public.posts;
+create policy "admin all posts"
+  on public.posts for all
+  to authenticated
+  using (true) with check (true);
+
+-- ------------------------------------------------------------
 -- Done. Quick check (optional):
 --   select key, updated_at from public.site_content;
+--   select title, status, published_at from public.posts;
 -- ------------------------------------------------------------
 `;
 var PROJECT = 'jgieoxivnciypxxlnzuj';
@@ -231,6 +264,14 @@ drop policy if exists "public read project images" on storage.objects;
 create policy "public read project images" on storage.objects for select to anon, authenticated using (bucket_id = 'project-images');
 drop policy if exists "admin manage project images" on storage.objects;
 create policy "admin manage project images" on storage.objects for all to authenticated using (bucket_id = 'project-images') with check (bucket_id = 'project-images');
+create table if not exists public.posts (id uuid primary key default gen_random_uuid(), slug text unique not null, title text not null, excerpt text, content text not null default '', cover_url text, tags text[] not null default '{}', status text not null default 'published' check (status in ('draft','published')), published_at timestamptz not null default now(), created_at timestamptz not null default now());
+grant select on table public.posts to anon;
+grant select, insert, update, delete on table public.posts to authenticated;
+alter table public.posts enable row level security;
+drop policy if exists "public read posts" on public.posts;
+create policy "public read posts" on public.posts for select to anon using (status = 'published');
+drop policy if exists "admin all posts" on public.posts;
+create policy "admin all posts" on public.posts for all to authenticated using (true) with check (true);
 `;
 var editorBase = 'https://supabase.com/dashboard/project/' + PROJECT + '/sql/new?content=';
 document.getElementById('openEditor').href = editorBase + encodeURIComponent(SETUP_SQL);

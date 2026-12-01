@@ -7,6 +7,7 @@ Aspiring Digital Marketer | Building with AI tools |
 | File | What it is |
 |---|---|
 | `index.html` | The portfolio website |
+| `blog.html` | The blog page (separate page, opens from the Blog nav link) |
 | `admin.html` | The admin panel (open it as `your-site/admin.html`) |
 | `setup.sql` | One-time Supabase setup — **run this first** |
 | `naincy-portfolio/` + `.zip` | Old packaged snapshot (not updated) |
@@ -21,11 +22,12 @@ Open `admin.html`, log in with your Supabase admin email, and you get:
 - **Education** – timeline items (year, title, percent, description)
 - **Skills** – skill cards + the "Tools I Use" toolkit list
 - **Projects** – section heading + full project CRUD (title, type, description, key points, tags, order, live link, screenshots with captions)
+- **Blog** – write/edit/delete blog posts (title, slug, excerpt, content, cover image, tags, published/draft, date). Posts appear on `blog.html`; clicking a post opens the full post on the same page.
 - **Contact** – heading + contact list (Email, LinkedIn, GitHub, Location, …) which also drives the footer "Get in touch" links
 - **Settings** – browser title, meta description, logo/brand name, footer line, copyright, and a **one-click import** of everything already written in `index.html`
 - **Messages** – contact form messages, reply/delete
 
-Every **Save** writes to the Supabase table `site_content` and the website picks it up on the next refresh. If the table is missing, the website keeps showing the content already written in `index.html` (nothing breaks).
+Every **Save** on profile/about/education/skills/projects/contact/settings writes to the Supabase table `site_content` and the website picks it up on the next refresh. Blog posts save to the `posts` table and show up on `blog.html`. If a table is missing, the website keeps showing the content already written in `index.html` (nothing breaks).
 
 ## First-time setup (important)
 
@@ -34,7 +36,7 @@ Every **Save** writes to the Supabase table `site_content` and the website picks
 3. Press **Run** (safe to run again, it deletes nothing)
 4. Reload `admin.html`
 
-This creates the `site_content` table and also fixes two things that were broken before:
+This creates the `site_content` table and the `posts` table for the blog, and also fixes two things that were broken before:
 
 - the website could not **read** `projects` (`permission denied for table projects`)
 - visitors could not **send** messages (`insert` was not allowed)
@@ -54,6 +56,6 @@ Saving a project updates the admin list and preview immediately (no page reload)
 
 ## SEO / live URL
 
-`index.html`, `robots.txt` and `sitemap.xml` use the primary live URL `https://naincydhull-portfolio.vercel.app` (no trailing slash). The same site also runs on Render at `https://portfolio-22oc.onrender.com`. To give Render its own canonical/OG/sitemap URLs, set Render's **Build Command** to `bash render-build.sh` — it rewrites those three files at deploy time only. If the primary domain changes, update all three files plus `render-build.sh`. Images live in `images/`; `og-image.jpg` and `favicon.ico` are generated from the hero photo. `admin.html` stays `noindex`.
+`index.html`, `blog.html`, `robots.txt` and `sitemap.xml` use the primary live URL `https://naincydhull-portfolio.vercel.app` (no trailing slash). The same site also runs on Render at `https://portfolio-22oc.onrender.com`. To give Render its own canonical/OG/sitemap URLs, set Render's **Build Command** to `bash render-build.sh` — it rewrites those files at deploy time only. If the primary domain changes, update all of them plus `render-build.sh`. Images live in `images/`; `og-image.jpg` and `favicon.ico` are generated from the hero photo. `admin.html` stays `noindex`.
 
 Never put your Supabase secret key or any password inside these files.

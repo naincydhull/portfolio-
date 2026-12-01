@@ -116,6 +116,41 @@ create policy "admin manage project images"
   using (bucket_id = 'project-images') with check (bucket_id = 'project-images');
 
 -- ------------------------------------------------------------
+-- 5) Blog posts (blog.html)
+-- ------------------------------------------------------------
+create table if not exists public.posts (
+  id           uuid primary key default gen_random_uuid(),
+  slug         text unique not null,
+  title        text not null,
+  excerpt      text,
+  content      text not null default '',
+  cover_url    text,
+  tags         text[] not null default '{}',
+  status       text not null default 'published' check (status in ('draft','published')),
+  published_at timestamptz not null default now(),
+  created_at   timestamptz not null default now()
+);
+
+grant select on table public.posts to anon;
+grant select, insert, update, delete on table public.posts to authenticated;
+alter table public.posts enable row level security;
+
+-- visitors can read published posts only
+drop policy if exists "public read posts" on public.posts;
+create policy "public read posts"
+  on public.posts for select
+  to anon
+  using (status = 'published');
+
+-- the logged-in admin can do everything (including drafts)
+drop policy if exists "admin all posts" on public.posts;
+create policy "admin all posts"
+  on public.posts for all
+  to authenticated
+  using (true) with check (true);
+
+-- ------------------------------------------------------------
 -- Done. Quick check (optional):
 --   select key, updated_at from public.site_content;
+--   select title, status, published_at from public.posts;
 -- ------------------------------------------------------------

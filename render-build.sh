@@ -4,7 +4,7 @@
 set -e
 OLD='https://naincydhull-portfolio.vercel.app'
 NEW='https://portfolio-22oc.onrender.com'
-for f in index.html robots.txt sitemap.xml; do
+for f in index.html blog.html robots.txt sitemap.xml; do
   sed -i "s#$OLD#$NEW#g" "$f"
 done
 echo "Render domain applied: $NEW"
