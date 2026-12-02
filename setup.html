@@ -59,7 +59,7 @@
     <div>
       <h2>Admin panel wapas kholein</h2>
       <p>Warning hat jayegi aur saari website information save hone lagegi.</p>
-      <a class="btn" href="/admin.html" style="background:var(--ok)">Admin panel kholein</a>
+      <a class="btn" href="admin.html" style="background:var(--ok)">Admin panel kholein</a>
     </div>
   </div>
 
@@ -204,15 +204,9 @@ create table if not exists public.posts (
   content      text not null default '',
   cover_url    text,
   tags         text[] not null default '{}',
-  categories   text[] not null default '{}',
   status       text not null default 'published' check (status in ('draft','published')),
   published_at timestamptz not null default now(),
-  created_at   timestamptz not null default now(),
-  meta_title   text,
-  meta_description text,
-  faqs         jsonb not null default '[]'::jsonb,
-  font_size    text,
-  author_name  text
+  created_at   timestamptz not null default now()
 );
 
 grant select on table public.posts to anon;
@@ -270,7 +264,7 @@ drop policy if exists "public read project images" on storage.objects;
 create policy "public read project images" on storage.objects for select to anon, authenticated using (bucket_id = 'project-images');
 drop policy if exists "admin manage project images" on storage.objects;
 create policy "admin manage project images" on storage.objects for all to authenticated using (bucket_id = 'project-images') with check (bucket_id = 'project-images');
-create table if not exists public.posts (id uuid primary key default gen_random_uuid(), slug text unique not null, title text not null, excerpt text, content text not null default '', cover_url text, tags text[] not null default '{}', categories text[] not null default '{}', status text not null default 'published' check (status in ('draft','published')), published_at timestamptz not null default now(), created_at timestamptz not null default now(), meta_title text, meta_description text, faqs jsonb not null default '[]'::jsonb, font_size text, author_name text);
+create table if not exists public.posts (id uuid primary key default gen_random_uuid(), slug text unique not null, title text not null, excerpt text, content text not null default '', cover_url text, tags text[] not null default '{}', status text not null default 'published' check (status in ('draft','published')), published_at timestamptz not null default now(), created_at timestamptz not null default now());
 grant select on table public.posts to anon;
 grant select, insert, update, delete on table public.posts to authenticated;
 alter table public.posts enable row level security;

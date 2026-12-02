@@ -126,15 +126,9 @@ create table if not exists public.posts (
   content      text not null default '',
   cover_url    text,
   tags         text[] not null default '{}',
-  categories   text[] not null default '{}',
   status       text not null default 'published' check (status in ('draft','published')),
   published_at timestamptz not null default now(),
-  created_at   timestamptz not null default now(),
-  meta_title   text,
-  meta_description text,
-  faqs         jsonb not null default '[]'::jsonb,
-  font_size    text,
-  author_name  text
+  created_at   timestamptz not null default now()
 );
 
 grant select on table public.posts to anon;
