@@ -1699,7 +1699,7 @@ function openPostEditor(p){
   $('#b_meta_title').value=p?p.meta_title||'':'';
   $('#b_meta_description').value=p?p.meta_description||'':'';
   $('#b_font_size').value=p?p.font_size||'':'';
-  $('#b_author_name').value=p?p.author_name||'';
+  $('#b_author_name').value=p?p.author_name||'':'';
   $('#b_status').value=p&&p.status==='draft'?'draft':'published';
   $('#b_date').value=p?fmtDate(p.published_at):fmtDate(new Date().toISOString());
   $('#b_coverFile').value='';
