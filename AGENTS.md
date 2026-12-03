@@ -16,10 +16,12 @@ Static HTML/CSS/JS site with a Supabase backend for editable content, projects, 
 | Path | Purpose |
 |---|---|
 | `index.html` | Public portfolio. Hero, About, Education + Skills, Projects, Contact, Footer. Loads content/projects from Supabase and falls back to hardcoded markup. |
-| `blog.html` | Separate blog page (linked from the site nav/footer). Loads published posts from Supabase `posts`, renders the list, and opens the full post inline on the same page via `#slug`. Footer syncs brand/contact/settings from `site_content`. |
+| `blog.html` | Blog front-end. Serves both `/blog` (list) and `/blog/<slug>` (single post) via pathname routing; `#slug` hash still works. Search + category filter, per-post SEO/JSON-LD, FAQ accordion, sanitized HTML content. Footer syncs brand/contact/settings from `site_content`. |
+| `vercel.json` | Vercel rewrites: `/blog` → `/blog.html`, `/blog/:slug` → `/blog.html`. Without it `/blog` is a 404 on Vercel. Render ignores it (Render serves `/blog` natively but 404s `/blog/<slug>`). |
 | `admin.html` | Admin panel (`noindex`). Supabase email/password login. Tabs: Dashboard, Profile, About, Education, Skills, Projects, Blog, Contact, Settings, Messages. Live previews are click-to-edit. |
 | `setup.html` | One-time setup helper. Buttons open/copy the Supabase SQL (setup + 403 fix) prefilled. |
 | `setup.sql` | Source of truth for Supabase setup. Creates `site_content` + `posts`, fixes `projects`/`messages` grants + RLS, adds realtime, creates `project-images` storage bucket + policies. Safe to re-run. |
+| `blog-seed.sql` | 7 published demo posts (HTML content, categories, 6 tags, meta title/description, 3 FAQs each). Run after `setup.sql`; safe to re-run (`on conflict (slug) do update`). |
 | `README.md` | Human-facing setup/usage docs. |
 | `robots.txt`, `sitemap.xml` | SEO files, contain the Vercel primary URL. |
 | `render-build.sh` | Render build command: `sed`-replaces Vercel URL with Render URL in `index.html`, `blog.html`, `robots.txt`, `sitemap.xml`. |
@@ -41,7 +43,7 @@ Tables:
 
 - `site_content` — `key text primary key`, `value jsonb`, `updated_at timestamptz`. Keys: `profile`, `about`, `education`, `skills`, `projects`, `contact`, `settings`. Public read (anon), full access for authenticated admin.
 - `projects` — `id`, `title`, `kind`, `description`, `points` (array), `tags` (array), `live_url`, `images` (array of URLs, captions stored as `url#cap=Caption`), `sort_order`, `created_at`. Public read, admin CRUD, realtime enabled.
-- `posts` — `id` (uuid), `slug` (unique), `title`, `excerpt`, `content` (plain text), `cover_url`, `tags` (array), `status` (`published`/`draft`), `published_at`, `created_at`. Anon can read only `published`; authenticated admin has full access. Drafts are visible only in the admin panel.
+- `posts` — `id` (uuid), `slug` (unique), `title`, `excerpt`, `content` (HTML), `cover_url`, `tags` (array), `status` (`published`/`draft`), `published_at`, `created_at`. Anon can read only `published`; authenticated admin has full access. Drafts are visible only in the admin panel.
 - `messages` — contact form submissions (`name`, `email`, `message`, `created_at`). Anon insert only; authenticated read/delete.
 - Storage bucket `project-images` — public read; authenticated manage. Uploads are compressed client-side (`compress()` in `admin.html`, canvas → JPEG 0.85, max width 1400).
 
@@ -56,9 +58,11 @@ Tables:
 
 ### blog.html behavior
 
-- Loads `posts` where `status = 'published'`, newest first, and renders cards (cover, date, title, excerpt, tags).
-- Clicking a card opens the full post inline on the same page; the URL becomes `blog.html#<slug>`. `hashchange` + direct `#slug` loads are handled by `route()`. Unknown/empty hashes show the list.
-- Content formatting: blank line = paragraph, `## ` = heading, `- ` = list item. All rendered via `textContent` (XSS-safe).
+- Loads `posts` where `status = 'published'`, newest first, and renders cards (cover, date, category, read time, title, excerpt, tags).
+- Routes on pathname: `/blog` shows the list, `/blog/<slug>` shows the post (`route()` + `pushState`/`popstate`; `#slug` hash still handled for old links). Clicking a card on a path under `/blog` uses `pushState`. Unknown slug → friendly message; fetch error → message + `console.error`.
+- Search box (`#blogSearch`) + category dropdown (`#blogCat`) filter the list client-side (title/slug/category/tags).
+- `posts.content` is HTML: sanitized with `sanitizeHTML()` (allowlist tags/attrs, `style` limited to safe props, `http(s)`/`mailto`/`tel` links only) then rendered into `#postBody.is-html`. Old plain-text `## `/`- ` rendering kept as fallback when content has no HTML tags.
+- Per-post SEO: title, meta description, canonical, OG/Twitter tags, `Article` + `FAQPage` JSON-LD (`#postJSONLD`/`#faqJSONLD`); list view restores list SEO. Author, category, date, min read (`words/200`) and FAQ `<details>` accordion on the post page.
 - Footer brand/contact/settings sync from `site_content`; hardcoded defaults stay if the fetch fails.
 
 ### admin.html behavior
@@ -68,7 +72,7 @@ Tables:
 - `saveTab` buttons gather form fields → `saveContent(key, value)` → `upsert` into `site_content`.
 - Generic list editors (`renderList`/`readList`/`wireList`/`fillList`) drive about cards, education items, skills, tools, contact items.
 - Project CRUD uses the `#editor` `<dialog>`; screenshots are compressed + uploaded to `project-images`; captions encoded as `#cap=`.
-- Blog CRUD uses the `#postEditor` `<dialog>`; reads `posts` with the authenticated `sb` client (so drafts are visible); covers uploaded to `project-images/blog/`. Slug auto-generated from the title and de-duplicated client-side.
+- Blog CRUD uses the `#postEditor` `<dialog>`; reads `posts` with the authenticated `sb` client (so drafts are visible); covers uploaded to `project-images/blog/` (or pasted URL in `#b_coverUrlText`). Fields: title, slug (auto until touched, live `/blog/…` preview), category (+ datalist from existing posts), author, excerpt, rich text (`#rte` contenteditable + `#rteToolbar`: font/size/color, B/I/U, H2/H3/P/Quote, lists, align, Link/Img URL/Image/Clear), tags, status (`#b_status` drives the Save/Publish label; `#postDraftBtn` hidden when draft), date, meta title/desc (60/160 counters), image alt, FAQs editor (`#b_faqList`, add/up/down/remove, stored as `faqs` jsonb). Content is passed through `sanitizePostHTML()` (same allowlist as blog.html + `font`) before save; `#postPreviewBtn` opens a styled preview window. List has search (`#postSearch`), status badges, and Publish/Unpublish toggle per row. `loadPosts()` logs errors with `console.error`.
 - Duplicate cleanup by title: `Remove duplicate projects` button; site + admin both de-dupe on read.
 - `maybeSeedProjects()` auto-imports projects from `index.html` once per browser (`localStorage.naincyProjectsSeeded`).
 - Settings → `Load website content into the database` parses `index.html` with `DOMParser` and seeds all `site_content` keys.
@@ -87,13 +91,13 @@ Tables:
 ## Common tasks
 
 - Edit public copy/layout: `index.html` (keep `sc-*` IDs intact so admin updates still apply).
-- Blog content lives in `posts`; public page is `blog.html` (list + inline full post via `#slug`), admin UI is the Blog tab in `admin.html`. Simple content formatting: blank line = paragraph, `## ` = heading, `- ` = list.
+- Blog content lives in `posts` (HTML content); public page is `blog.html` served at `/blog` and `/blog/<slug>`; admin UI is the Blog tab in `admin.html`. Seed demo posts with `blog-seed.sql`.
 - Add/change admin fields: update the form HTML, `fillAll()`, the matching `saveTab` data object, and the corresponding `apply*()` in `index.html` (plus import logic if needed).
 - Change Supabase schema/permissions: edit `setup.sql` and mirror the SQL in `setup.html` (`SETUP_SQL`/`FIX_SQL`) and the `SETUP_SQL`/`FIX_SQL` arrays in `admin.html`.
 - Deploy: Vercel serves the repo root; Render uses Build Command `bash render-build.sh`.
 
 ## Verification
 
-- No test suite, linter, or typechecker exists. Verify by opening `index.html`, `blog.html`, and `admin.html` in a browser, checking the console for errors, and testing admin save → site refresh.
+- No package.json, linter, or typechecker exists (do not add one — Vercel would run `npm run build` and could break the static deploy). Verify with `node --check` on each inline `<script>` extracted from a page, an HTML parse (duplicate IDs, tag balance), `curl` against live URLs, and a jsdom harness (`npm install jsdom` in a temp dir) that boots `blog.html` with a stubbed Supabase client and asserts routing/search/sanitizer/SEO behaviour. Finally, open the pages in a browser and check the console.
 - Since Supabase is remote, avoid destructive SQL; setup scripts must stay idempotent (`if not exists`, `drop policy if exists`, `on conflict`).
 - Never commit real credentials, secrets, or service-role keys.

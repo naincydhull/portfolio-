@@ -7,9 +7,11 @@ Aspiring Digital Marketer | Building with AI tools |
 | File | What it is |
 |---|---|
 | `index.html` | The portfolio website |
-| `blog.html` | The blog page (separate page, opens from the Blog nav link) |
+| `blog.html` | The blog page. Live at `/blog` (list) and `/blog/<slug>` (single post) |
 | `admin.html` | The admin panel (open it as `your-site/admin.html`) |
 | `setup.sql` | One-time Supabase setup — **run this first** |
+| `blog-seed.sql` | 7 ready-made blog posts — **run after `setup.sql`** (safe to re-run) |
+| `vercel.json` | Makes `/blog` and `/blog/<slug>` work on Vercel |
 | `naincy-portfolio/` + `.zip` | Old packaged snapshot (not updated) |
 
 ## Admin panel
@@ -22,19 +24,20 @@ Open `admin.html`, log in with your Supabase admin email, and you get:
 - **Education** – timeline items (year, title, percent, description)
 - **Skills** – skill cards + the "Tools I Use" toolkit list
 - **Projects** – section heading + full project CRUD (title, type, description, key points, tags, order, live link, screenshots with captions)
-- **Blog** – write/edit/delete blog posts (title, slug, excerpt, content, cover image, tags, published/draft, date). Posts appear on `blog.html`; clicking a post opens the full post on the same page.
+- **Blog** – write/edit/delete posts with a rich text editor: title, slug, category, author, excerpt, formatting (headings, lists, bold/italic, links, images), tags, published/draft, date, meta title/description, image alt, and FAQs. Add a cover by uploading or pasting a URL. Posts appear on `/blog`; clicking one opens `/blog/<slug>`.
 - **Contact** – heading + contact list (Email, LinkedIn, GitHub, Location, …) which also drives the footer "Get in touch" links
 - **Settings** – browser title, meta description, logo/brand name, footer line, copyright, and a **one-click import** of everything already written in `index.html`
 - **Messages** – contact form messages, reply/delete
 
-Every **Save** on profile/about/education/skills/projects/contact/settings writes to the Supabase table `site_content` and the website picks it up on the next refresh. Blog posts save to the `posts` table and show up on `blog.html`. If a table is missing, the website keeps showing the content already written in `index.html` (nothing breaks).
+Every **Save** on profile/about/education/skills/projects/contact/settings writes to the Supabase table `site_content` and the website picks it up on the next refresh. Blog posts save to the `posts` table and show up on `/blog`. If a table is missing, the website keeps showing the content already written in `index.html` (nothing breaks).
 
 ## First-time setup (important)
 
 1. Open **Supabase Dashboard → SQL Editor → New query**
 2. Paste the whole contents of `setup.sql`
 3. Press **Run** (safe to run again, it deletes nothing)
-4. Reload `admin.html`
+4. Paste the whole contents of `blog-seed.sql` and press **Run** (adds 7 demo posts; skip it if you prefer an empty blog)
+5. Reload `admin.html`
 
 This creates the `site_content` table and the `posts` table for the blog, and also fixes two things that were broken before:
 
@@ -53,6 +56,14 @@ This creates the `site_content` table and the `posts` table for the blog, and al
 First time only: **Settings → Load website content into the database** copies everything currently written in `index.html` into the database, so you can start editing instead of typing it all again.
 
 Saving a project updates the admin list and preview immediately (no page reload). Open website tabs also refresh automatically via Supabase Realtime; for that, run the SQL in `setup.sql` once so `public.projects` is added to the `supabase_realtime` publication.
+
+## Blog
+
+- Public list: `https://naincydhull-portfolio.vercel.app/blog`
+- Single post: `https://naincydhull-portfolio.vercel.app/blog/<slug>`
+- `vercel.json` points those URLs at `blog.html` — without it Vercel returns 404 for `/blog`.
+- Render serves `/blog` on its own but cannot serve `/blog/<slug>` (it ignores `vercel.json`); use the Vercel link for single posts.
+- Posts can be edited in **admin → Blog**: rich text, categories, SEO title/description, FAQs, draft/publish toggle.
 
 ## SEO / live URL
 
