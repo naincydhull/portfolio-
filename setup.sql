@@ -131,6 +131,15 @@ create table if not exists public.posts (
   created_at   timestamptz not null default now()
 );
 
+-- blog ke extra fields (category, SEO, FAQs, author) — pehle se maujood ho to chhod dete hain
+alter table public.posts add column if not exists category text;
+alter table public.posts add column if not exists image_alt text;
+alter table public.posts add column if not exists author_name text not null default 'Naincy Dhull';
+alter table public.posts add column if not exists meta_title text;
+alter table public.posts add column if not exists meta_description text;
+alter table public.posts add column if not exists faqs jsonb not null default '[]'::jsonb;
+alter table public.posts add column if not exists updated_at timestamptz not null default now();
+
 grant select on table public.posts to anon;
 grant select, insert, update, delete on table public.posts to authenticated;
 alter table public.posts enable row level security;
