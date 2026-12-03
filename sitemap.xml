@@ -7,9 +7,51 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://naincydhull-portfolio.vercel.app/blog.html</loc>
-    <lastmod>2026-12-01</lastmod>
+    <loc>https://naincydhull-portfolio.vercel.app/blog</loc>
+    <lastmod>2026-12-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://naincydhull-portfolio.vercel.app/blog/how-i-built-a-website-for-a-local-cosmetic-shop</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://naincydhull-portfolio.vercel.app/blog/seo-basics-for-small-shop-owners</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://naincydhull-portfolio.vercel.app/blog/ai-tools-i-use-to-build-websites-faster</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://naincydhull-portfolio.vercel.app/blog/why-every-professional-needs-a-portfolio-site</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://naincydhull-portfolio.vercel.app/blog/5-digital-marketing-steps-for-local-businesses</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://naincydhull-portfolio.vercel.app/blog/how-to-get-your-name-to-show-on-google</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://naincydhull-portfolio.vercel.app/blog/adding-a-database-to-a-static-website-with-supabase</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
 </urlset>
