@@ -204,6 +204,34 @@ dialog h2{font-size:26px}
 .prev{border:1px solid var(--line);background:#fff;padding:8px;display:flex;flex-direction:column;gap:8px}
 .prev img{width:100%;height:110px;object-fit:cover;background:#e7d9c2}
 .sep{border-top:1px solid var(--line);margin:6px 0}
+/* blog admin */
+.bar input[type=search]{max-width:250px}
+.badge{display:inline-block;font-size:11.5px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;padding:4px 10px;border-radius:999px;border:1px solid transparent}
+.badge.draft{background:#efe4d2;color:#7a6552;border-color:#d9ccb8}
+.badge.published{background:#e3f3e8;color:#1f6b41;border-color:#bfe3cd}
+.cnt{font-weight:400}
+.cnt.over{color:var(--bad);font-weight:600}
+.flabel{font-size:14px;font-weight:500;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.flabel .hint{font-weight:400}
+.rte-toolbar{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border:1px solid #cbb99f;border-bottom:0;background:#f3ead9}
+.rte-toolbar button{font-size:13px;padding:6px 10px;border:1px solid #cbb99f;background:#fff;color:var(--ink);border-radius:4px;line-height:1.2}
+.rte-toolbar button:hover{background:var(--brand);color:#fff;border-color:var(--brand)}
+.rte-toolbar select,.rte-toolbar input[type=color]{width:auto;font-size:13px;padding:6px 8px;border:1px solid #cbb99f;background:#fff;color:var(--ink)}
+.rte-toolbar input[type=color]{padding:2px;height:34px;width:46px}
+.rte{border:1px solid #cbb99f;background:#fff;padding:16px;min-height:300px;font-size:16px;line-height:1.7;overflow:auto}
+.rte:focus{outline:2px solid var(--brand);outline-offset:-2px}
+.rte h2{font-family:'Playfair Display',Georgia,serif;font-size:24px;margin:18px 0 8px}
+.rte h3{font-family:'Playfair Display',Georgia,serif;font-size:19px;margin:16px 0 8px}
+.rte p{margin:0 0 12px}
+.rte ul,.rte ol{margin:0 0 12px;padding-left:22px}
+.rte blockquote{margin:0 0 12px;padding-left:14px;border-left:3px solid var(--brand);color:var(--mute);font-style:italic}
+.rte img{max-width:100%;display:block;margin:10px 0;border-radius:6px}
+.rte a{color:var(--brand);text-decoration:underline}
+.rte hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.faq-row{border:1px solid var(--line);background:#fff;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
+.faq-acts{display:flex;gap:6px;justify-content:flex-end}
+.slug-preview{font-size:13px;color:var(--mute);word-break:break-all}
+.slug-preview b{color:var(--brand);font-weight:500}
 </style>
 </head>
 <body>
@@ -459,8 +487,8 @@ dialog h2{font-size:26px}
 
 <!-- ============ BLOG ============ -->
 <div id="tab-blog" hidden>
-<div class="bar"><h2>Blog posts</h2><button class="ghost" id="refreshPosts">Refresh</button><button id="addPostBtn">+ Add post</button></div>
-<p class="hint" style="margin-top:-8px">Blog posts alag page <b>blog.html</b> par dikhte hain. Draft posts website par nahi dikhte. Post par click karne se poora post usi blog page par khulta hai.</p>
+<div class="bar"><h2>Blog posts</h2><input id="postSearch" type="search" placeholder="Search posts…" aria-label="Search posts"><button class="ghost" id="refreshPosts">Refresh</button><button id="addPostBtn">+ Add post</button></div>
+<p class="hint" style="margin-top:-8px">Posts website par <b>/blog</b> par dikhte hain. Draft posts website par nahi dikhte. Har post baad me edit, publish/unpublish ya delete ho sakta hai.</p>
 <div class="list" id="postList"></div>
 </div>
 
@@ -554,21 +582,72 @@ dialog h2{font-size:26px}
 <label>Title *<input id="b_title" maxlength="140" required></label>
 <label>Slug <span class="hint">URL ke liye; khaali chhoden to title se ban jayega</span><input id="b_slug" maxlength="140" placeholder="my-first-post"></label>
 </div>
-<label>Excerpt <span class="hint">blog list par dikhne wala chhota intro</span><textarea id="b_excerpt" rows="2" maxlength="400"></textarea></label>
-<label>Content *<span class="hint">blank line se naya paragraph, "## " se heading, "- " se list</span><textarea id="b_content" rows="12" maxlength="20000" required></textarea></label>
+<p class="slug-preview" id="b_slugPrev"></p>
+<div class="two">
+<label>Category <input id="b_category" list="b_cats" maxlength="60" placeholder="SEO, Web Development…"><datalist id="b_cats"></datalist></label>
+<label>Author name<input id="b_author" maxlength="80" placeholder="Naincy Dhull"></label>
+</div>
+<label>Short summary <span class="hint">blog list par dikhne wala chhota intro (max 400)</span><textarea id="b_excerpt" rows="2" maxlength="400"></textarea></label>
+
+<div>
+<div class="flabel">Content * <span class="hint">heading, list, link, image, quote — sab yahin se</span></div>
+<div class="rte-toolbar" id="rteToolbar">
+<select id="rteFont" title="Font family"><option value="">Font…</option><option value="DM Sans">DM Sans</option><option value="Playfair Display">Playfair Display</option><option value="Georgia">Georgia</option><option value="Arial">Arial</option><option value="Verdana">Verdana</option><option value="Courier New">Courier New</option></select>
+<select id="rteSize" title="Font size"><option value="">Size…</option><option value="1">9 px</option><option value="2">10 px</option><option value="3">13 px</option><option value="4">16 px</option><option value="5">18 px</option><option value="6">24 px</option><option value="7">32 px</option></select>
+<input type="color" id="rteColor" title="Text colour" value="#2b211b" aria-label="Text colour">
+<button type="button" data-cmd="bold" title="Bold"><b>B</b></button>
+<button type="button" data-cmd="italic" title="Italic"><i>I</i></button>
+<button type="button" data-cmd="underline" title="Underline"><u>U</u></button>
+<button type="button" data-block="h2" title="Heading 2">H2</button>
+<button type="button" data-block="h3" title="Heading 3">H3</button>
+<button type="button" data-block="p" title="Normal paragraph">P</button>
+<button type="button" data-block="blockquote" title="Quote">Quote</button>
+<button type="button" data-cmd="insertUnorderedList" title="Bullet list">• List</button>
+<button type="button" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
+<button type="button" data-cmd="justifyLeft" title="Align left">Left</button>
+<button type="button" data-cmd="justifyCenter" title="Align centre">Centre</button>
+<button type="button" data-cmd="justifyRight" title="Align right">Right</button>
+<button type="button" id="rteLink" title="Insert link">Link</button>
+<button type="button" id="rteImgUrl" title="Insert image by URL">Img URL</button>
+<button type="button" id="rteImgFile" title="Upload and insert image">Image</button>
+<button type="button" data-cmd="removeFormat" title="Clear formatting">Clear</button>
+</div>
+<div id="rte" class="rte" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Post content"></div>
+<textarea id="b_content" hidden></textarea>
+</div>
+
 <div class="two">
 <label>Tags <span class="hint">comma se alag</span><input id="b_tags" maxlength="200" placeholder="SEO, Marketing"></label>
 <label>Status<select id="b_status"><option value="published">Published</option><option value="draft">Draft</option></select></label>
 </div>
 <label>Publish date<input id="b_date" type="date"></label>
-<div>
-<label>Cover image <span class="hint">optional; resize hokar upload hoti hai</span><input id="b_coverFile" type="file" accept="image/*"></label>
-<div class="photos" id="b_coverPrev" style="margin-top:12px"></div>
-<input type="hidden" id="b_coverUrl">
-<div style="margin-top:10px"><button type="button" class="ghost small" id="b_coverClear">Remove cover</button></div>
+
+<div class="two">
+<label>Meta title <span class="hint"><span class="cnt" id="b_mtCount">0/60</span></span><input id="b_metaTitle" maxlength="60" placeholder="Search me dikhne wala title"></label>
+<label>Meta description <span class="hint"><span class="cnt" id="b_mdCount">0/160</span></span><textarea id="b_metaDesc" rows="2" maxlength="160" placeholder="Search result me dikhne wali line"></textarea></label>
 </div>
+
+<div class="two">
+<label>Featured image <span class="hint">file upload — resize hokar upload hoti hai</span><input id="b_coverFile" type="file" accept="image/*"></label>
+<label>Featured image URL <span class="hint">ya paste karein (https://… ya /images/…)</span><input id="b_coverUrlText" type="text" placeholder="https://…"></label>
+</div>
+<label>Image alt text <span class="hint">image ke liye short description (SEO + accessibility)</span><input id="b_imageAlt" maxlength="140"></label>
+<div class="photos" id="b_coverPrev" style="margin-top:4px"></div>
+<div style="margin-top:8px"><button type="button" class="ghost small" id="b_coverClear">Remove cover</button></div>
+
+<div>
+<div class="flabel">FAQs <span class="hint">accordion me dikhenge — add/remove/up-down se reorder</span></div>
+<div id="b_faqList" style="margin-top:10px"></div>
+<button type="button" class="ghost small" id="b_faqAdd">+ Add FAQ</button>
+</div>
+
 <div class="err" id="postEditorErr" role="alert"></div>
-<div class="actions"><button type="button" class="ghost" id="postCancelBtn">Cancel</button><button type="submit" id="postSaveBtn">Save</button></div>
+<div class="actions">
+<button type="button" class="ghost" id="postCancelBtn">Cancel</button>
+<button type="button" class="ghost" id="postPreviewBtn">Preview</button>
+<button type="button" class="ghost" id="postDraftBtn">Save draft</button>
+<button type="submit" id="postSaveBtn">Publish</button>
+</div>
 </form>
 </dialog>
 <div id="toast" hidden></div>
@@ -1577,9 +1656,9 @@ $('#dedupeBtn').addEventListener('click',async function(){
 });
 
 /* =========================================================
-   BLOG POSTS (table: posts) — shown on blog.html
-======================================================== */
-var posts=[];
+   BLOG POSTS (table: posts) — shown on /blog
+======================================================= */
+var posts=[],postFilter='';
 function postSlug(s){
   return String(s||'').toLowerCase().trim()
     .replace(/[^a-z0-9\s-]/g,'')
@@ -1598,6 +1677,86 @@ function fmtDate(v){
   var d=new Date(v);
   return isNaN(d.getTime())?'':d.toISOString().slice(0,10);
 }
+function escHtml(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+/* ---- sanitizer: content save aur preview se pehle (XSS-safe) ---- */
+var SAFE_TAGS={P:1,BR:1,H2:1,H3:1,H4:1,UL:1,OL:1,LI:1,STRONG:1,B:1,EM:1,I:1,U:1,S:1,DEL:1,INS:1,CODE:1,PRE:1,BLOCKQUOTE:1,HR:1,A:1,IMG:1,SPAN:1,DIV:1,SUB:1,SUP:1,MARK:1,SMALL:1,FONT:1,FIGURE:1,FIGCAPTION:1};
+var DROP_TAGS={SCRIPT:1,STYLE:1,IFRAME:1,OBJECT:1,EMBED:1,FORM:1,INPUT:1,BUTTON:1,SELECT:1,TEXTAREA:1,LINK:1,META:1,BASE:1,SVG:1,MATH:1,CANVAS:1,VIDEO:1,AUDIO:1,APPLET:1,FRAME:1,FRAMESET:1,NOSCRIPT:1,TEMPLATE:1};
+var SAFE_ATTR={A:['href','title','target','rel'],IMG:['src','alt','title'],LI:['value'],FONT:['size','color','face'],DIV:['style'],SPAN:['style'],P:['style'],H2:['style'],H3:['style'],H4:['style'],BLOCKQUOTE:['style'],UL:['style'],OL:['style'],CODE:['style'],PRE:['style'],FIGURE:['style'],FIGCAPTION:['style']};
+var SAFE_STYLE={'font-family':1,'font-size':1,'color':1,'text-align':1,'background-color':1,'text-decoration':1,'font-style':1,'font-weight':1,'letter-spacing':1,'line-height':1,'margin-left':1,'padding-left':1,'border-left':1,'width':1,'height':1,'max-width':1};
+var SIZE_WORDS={'xx-small':'9px','x-small':'10px','small':'13px','medium':'16px','large':'18px','x-large':'24px','xx-large':'32px','xxx-large':'40px'};
+function cleanStyle(v){
+  var out=[];
+  String(v||'').split(';').forEach(function(part){
+    var i=part.indexOf(':');if(i<0)return;
+    var prop=part.slice(0,i).trim().toLowerCase(),val=part.slice(i+1).trim();
+    if(!prop||!val)return;
+    if(!SAFE_STYLE[prop])return;
+    if(prop==='font-size'&&SIZE_WORDS[val.toLowerCase()])val=SIZE_WORDS[val.toLowerCase()];
+    if(/expression|javascript:|vbscript:|url\s*\(/i.test(val))return;
+    out.push(prop+':'+val);
+  });
+  return out.join(';');
+}
+function safeUrl(v,kind){
+  var raw=String(v==null?'':v),u='';
+  for(var i=0;i<raw.length;i++){var cc=raw.charCodeAt(i);if(cc>31&&cc!==127)u+=raw.charAt(i)}
+  u=u.trim();
+  if(!u)return false;
+  if(/^(javascript|vbscript)\s*:/i.test(u))return false;
+  if(/^data\s*:/i.test(u)){
+    if(kind==='src'&&/^data:image\/(png|jpeg|jpg|gif|webp|avif);/i.test(u))return u;
+    return false;
+  }
+  if(/^[a-z][a-z0-9+.-]*:/i.test(u)&&!/^https?:/i.test(u)&&!/^mailto:/i.test(u)&&!/^tel:/i.test(u))return false;
+  return u;
+}
+function sanitizePostHTML(html){
+  var doc=new DOMParser().parseFromString('<div id="__sbRoot">'+String(html==null?'':html)+'</div>','text/html');
+  var root=doc.getElementById('__sbRoot');
+  if(!root)return '';
+  (function walk(node){
+    var i=0;
+    while(i<node.childNodes.length){
+      var n=node.childNodes[i];
+      if(n.nodeType===3){i++;continue}
+      if(n.nodeType!==1){node.removeChild(n);continue}
+      var tag=n.tagName;
+      if(DROP_TAGS[tag]){node.removeChild(n);continue}
+      if(!SAFE_TAGS[tag]){
+        while(n.firstChild)node.insertBefore(n.firstChild,n);
+        node.removeChild(n);
+        continue;
+      }
+      Array.prototype.slice.call(n.attributes).forEach(function(a){
+        var name=a.name.toLowerCase();
+        if(name==='style'){var s=cleanStyle(a.value);if(s)n.setAttribute('style',s);else n.removeAttribute('style');return}
+        if(name.indexOf('on')===0){n.removeAttribute(a.name);return}
+        var allow=SAFE_ATTR[tag];
+        if(!allow||allow.indexOf(name)===-1){n.removeAttribute(a.name);return}
+        if(name==='href'||name==='src'){
+          var u=safeUrl(a.value,name);
+          if(u===false)n.removeAttribute(a.name);else n.setAttribute(name,u);
+        }
+      });
+      if(tag==='A'&&n.getAttribute('target'))n.setAttribute('rel','noopener noreferrer');
+      if(tag==='IMG'){
+        if(!n.getAttribute('src')){node.removeChild(n);continue}
+        if(!n.getAttribute('alt'))n.setAttribute('alt','');
+      }
+      walk(n);
+      i++;
+    }
+  })(root);
+  return root.innerHTML;
+}
+function normalizeFaqList(v){
+  if(!v)return [];
+  var list=v;
+  if(typeof v==='string'){try{list=JSON.parse(v)}catch(e){return []}}
+  if(!Array.isArray(list))return [];
+  return list.map(function(f){return {q:String((f&&f.q)||''),a:String((f&&f.a)||'')}})
+    .filter(function(f){return f.q||f.a});
+}
 async function loadPosts(){
   var box=$('#postList');box.replaceChildren();
   box.appendChild(el('p','empty','Loading posts…'));
@@ -1605,6 +1764,7 @@ async function loadPosts(){
   if(r.error){
     box.replaceChildren();
     box.appendChild(el('p','empty','Could not load posts: '+nice(r.error)+' — setup.sql run karein.'));
+    console.error('admin: posts load failed',r.error);
     return;
   }
   posts=r.data||[];
@@ -1613,25 +1773,42 @@ async function loadPosts(){
 function renderPosts(){
   var box=$('#postList');box.replaceChildren();
   if(!posts.length){box.appendChild(el('p','empty','Abhi koi post nahi hai — "+ Add post" dabayein.'));return}
+  var term=postFilter.toLowerCase().trim();
+  var list=posts.filter(function(p){
+    if(!term)return true;
+    var hay=(String(p.title||'')+' '+String(p.slug||'')+' '+String(p.category||'')+' '+(p.tags||[]).join(' ')).toLowerCase();
+    return hay.indexOf(term)>=0;
+  });
+  if(!list.length){box.appendChild(el('p','empty','“'+postFilter+'” se koi post nahi mila.'));return}
   var table=el('table');
   var thead=el('thead'),trh=el('tr');
   ['Cover','Title','Status','Date','Actions'].forEach(function(h){trh.appendChild(el('th',null,h))});
   thead.appendChild(trh);table.appendChild(thead);
   var tbody=el('tbody');
-  posts.forEach(function(p){
+  list.forEach(function(p){
     var tr=el('tr'),th=el('td','thumb');
     if(p.cover_url){var im=el('img');im.alt='';im.src=p.cover_url;th.appendChild(im)}else th.textContent='No cover';
     var meta=el('td','meta');meta.appendChild(el('b',null,p.title||'Untitled'));
-    meta.appendChild(el('span',null,'blog.html#'+(p.slug||'')));
-    var tdStatus=el('td');tdStatus.textContent=p.status==='draft'?'Draft':'Published';
+    meta.appendChild(el('span',null,'/blog/'+(p.slug||'')));
+    if(p.category)meta.appendChild(el('span',null,p.category));
+    var tdStatus=el('td');
+    tdStatus.appendChild(el('span','badge '+(p.status==='draft'?'draft':'published'),p.status==='draft'?'Draft':'Published'));
     var tdDate=el('td');tdDate.textContent=fmtDate(p.published_at)||'—';
-    var acts=el('td','acts'),eb=el('button','ghost small','Edit'),db=el('button','danger small','Delete');
+    var acts=el('td','acts'),eb=el('button','ghost small','Edit'),tb=el('button','ghost small',p.status==='draft'?'Publish':'Unpublish'),db=el('button','danger small','Delete');
     eb.addEventListener('click',function(){openPostEditor(p)});
+    tb.addEventListener('click',function(){togglePost(p)});
     db.addEventListener('click',function(){removePost(p)});
-    acts.append(eb,db);
+    acts.append(eb,tb,db);
     tr.append(th,meta,tdStatus,tdDate,acts);tbody.appendChild(tr);
   });
   table.appendChild(tbody);box.appendChild(table);
+}
+async function togglePost(p){
+  var next=p.status==='draft'?'published':'draft';
+  var r=await sb.from('posts').update({status:next,updated_at:new Date().toISOString()}).eq('id',p.id).select();
+  if(r.error){toast(nice(r.error),true);return}
+  p.status=next;renderPosts();
+  toast(next==='draft'?'Post unpublished — website par nahi dikhega':'Post published — /blog par dikh jayega');
 }
 async function removePost(p){
   if(!confirm('Delete post "'+(p.title||'')+'"? This cannot be undone.'))return;
@@ -1641,47 +1818,155 @@ async function removePost(p){
   posts=posts.filter(function(x){return x.id!==p.id});
   renderPosts();toast('Post deleted');
 }
-var editingPost=null,postCover='';
+var editingPost=null,postCover='',postFaqs=[],slugTouched=false;
 function drawCover(){
   var box=$('#b_coverPrev');box.replaceChildren();
   if(postCover){var d=el('div','prev'),im=el('img');im.src=postCover;im.alt='';d.appendChild(im);box.appendChild(d)}
-  $('#b_coverUrl').value=postCover;
+}
+function fillCatDatalist(){
+  var dl=$('#b_cats');if(!dl)return;dl.replaceChildren();
+  var seen={};
+  posts.forEach(function(p){
+    var c=String(p.category||'').trim();
+    if(!c||seen[c])return;
+    seen[c]=1;
+    var o=document.createElement('option');o.value=c;dl.appendChild(o);
+  });
+}
+function renderFaqEditor(){
+  var box=$('#b_faqList');box.replaceChildren();
+  postFaqs.forEach(function(f,i){
+    var row=el('div','faq-row');
+    var qi=el('input');qi.className='faq-q';qi.placeholder='Question '+(i+1);qi.maxLength=200;qi.value=f.q||'';
+    qi.addEventListener('input',function(){postFaqs[i].q=qi.value});
+    var ta=el('textarea');ta.className='faq-a';ta.placeholder='Answer';ta.rows=3;ta.maxLength=1200;ta.value=f.a||'';
+    ta.addEventListener('input',function(){postFaqs[i].a=ta.value});
+    var acts=el('div','faq-acts');
+    var up=el('button','ghost small','↑ Up');up.type='button';up.title='Move up';
+    var dn=el('button','ghost small','↓ Down');dn.type='button';dn.title='Move down';
+    var rm=el('button','danger small','✕ Remove');rm.type='button';rm.title='Remove FAQ';
+    up.disabled=i===0;
+    dn.disabled=i===postFaqs.length-1;
+    up.addEventListener('click',function(){var t=postFaqs[i-1];postFaqs[i-1]=postFaqs[i];postFaqs[i]=t;renderFaqEditor()});
+    dn.addEventListener('click',function(){var t=postFaqs[i+1];postFaqs[i+1]=postFaqs[i];postFaqs[i]=t;renderFaqEditor()});
+    rm.addEventListener('click',function(){postFaqs.splice(i,1);renderFaqEditor()});
+    acts.append(up,dn,rm);
+    row.append(qi,ta,acts);
+    box.appendChild(row);
+  });
+}
+function readFaqs(){
+  return postFaqs.map(function(f){return {q:String(f.q||'').trim(),a:String(f.a||'').trim()}})
+    .filter(function(f){return f.q&&f.a});
+}
+function readTags(){
+  return $('#b_tags').value.split(',').map(function(s){return s.trim()}).filter(Boolean);
+}
+function bindCount(inputSel,countSel,max){
+  var input=$(inputSel),cnt=$(countSel);
+  function upd(){
+    var n=input.value.length;
+    cnt.textContent=n+'/'+max;
+    cnt.classList.toggle('over',n>=max);
+  }
+  input.addEventListener('input',upd);
+  upd();
+  return upd;
+}
+function updateSlugPrev(){
+  var sp=$('#b_slugPrev');
+  if(!sp)return;
+  var s=postSlug($('#b_slug').value||$('#b_title').value);
+  sp.replaceChildren();
+  var t=document.createElement('span');t.textContent='URL: ';
+  var b=document.createElement('b');b.textContent='/blog/'+(s||'your-post');
+  sp.append(t,b);
+}
+function syncStatusBtn(){
+  var s=$('#b_status').value;
+  $('#postSaveBtn').textContent=s==='draft'?'Save draft':'Publish';
+  $('#postDraftBtn').hidden=(s==='draft');
 }
 function openPostEditor(p){
-  editingPost=p||null;postCover=(p&&p.cover_url)||'';
+  editingPost=p||null;
+  postCover=(p&&p.cover_url)||'';
+  postFaqs=normalizeFaqList(p&&p.faqs);
+  slugTouched=!!(p&&p.slug);
   $('#postEditorErr').textContent='';
   $('#postEditorTitle').textContent=p?'Edit post':'Add post';
   $('#b_title').value=p?p.title||'':'';
   $('#b_slug').value=p?p.slug||'':'';
+  $('#b_category').value=(p&&p.category)||'';
+  $('#b_author').value=(p&&p.author_name)||'Naincy Dhull';
   $('#b_excerpt').value=p?p.excerpt||'':'';
   $('#b_content').value=p?p.content||'':'';
+  $('#rte').innerHTML=(p&&p.content)?sanitizePostHTML(p.content):'';
   $('#b_tags').value=p&&p.tags?p.tags.join(', '):'';
   $('#b_status').value=p&&p.status==='draft'?'draft':'published';
   $('#b_date').value=p?fmtDate(p.published_at):fmtDate(new Date().toISOString());
+  $('#b_metaTitle').value=(p&&p.meta_title)||'';
+  $('#b_metaDesc').value=(p&&p.meta_description)||'';
+  $('#b_imageAlt').value=(p&&p.image_alt)||'';
   $('#b_coverFile').value='';
+  $('#b_coverUrlText').value=(p&&p.cover_url)||'';
+  fillCatDatalist();
+  renderFaqEditor();
   drawCover();
+  updateSlugPrev();
+  syncStatusBtn();
+  if(typeof updMt==='function')updMt();
+  if(typeof updMd==='function')updMd();
   $('#postEditor').showModal();
 }
-$('#b_coverFile').addEventListener('change',async function(e){
-  var f=e.target.files&&e.target.files[0];if(!f)return;
-  try{
-    var inp=e.target;inp.disabled=true;
-    postCover=await upload(await compress(f,1400),'blog/'+Date.now()+'.jpg');
-    drawCover();toast('Cover uploaded');
-  }catch(ex){toast(nice(ex),true)}
-  e.target.disabled=false;e.target.value='';
-});
-$('#b_coverClear').addEventListener('click',function(){postCover='';drawCover()});
-$('#addPostBtn').addEventListener('click',function(){openPostEditor(null)});
-$('#postCancelBtn').addEventListener('click',function(){$('#postEditor').close()});
-$('#refreshPosts').addEventListener('click',loadPosts);
-$('#postForm').addEventListener('submit',async function(e){
-  e.preventDefault();
-  var btn=$('#postSaveBtn'),err=$('#postEditorErr');err.textContent='';
-  var title=$('#b_title').value.trim(),content=$('#b_content').value.trim();
+function rteCmd(cmd,val){
+  var rte=$('#rte');
+  rte.focus();
+  try{document.execCommand('styleWithCSS',false,true)}catch(e){}
+  try{document.execCommand(cmd,false,val==null?null:val)}catch(e){}
+  $('#b_content').value=rte.innerHTML;
+}
+function previewPost(){
+  var title=$('#b_title').value.trim()||'Untitled post';
+  var content=sanitizePostHTML($('#rte').innerHTML);
+  if(!content){$('#postEditorErr').textContent='Content likhein.';return}
+  var faqs=readFaqs(),tags=readTags();
+  var w=window.open('','_blank');
+  if(!w){toast('Popup blocked — preview ke liye popups allow karein',true);return}
+  var html='<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
+    '<title>'+escHtml(title)+' — Preview</title><style>'+
+    'body{margin:0;background:#f7f0e4;color:#2b211b;font-family:system-ui,sans-serif;line-height:1.8}'+
+    '.wrap{max-width:760px;margin:0 auto;padding:40px 22px 80px}'+
+    'h1{font-size:34px;line-height:1.2;margin:0 0 14px}'+
+    '.meta{color:#a8541f;font-size:13px;text-transform:uppercase;letter-spacing:1px;margin-bottom:18px}'+
+    '.lead{color:#5a4d44;font-size:18px}img{max-width:100%;border-radius:12px}'+
+    'h2{font-size:26px;margin:30px 0 10px}h3{font-size:20px;margin:24px 0 8px}'+
+    'blockquote{border-left:3px solid #c8782f;margin:0 0 18px;padding-left:14px;color:#5a4d44;font-style:italic}'+
+    'a{color:#a8541f}.faq{background:#fbf7ef;border:1px solid #d9ccb8;padding:14px 16px;margin-bottom:10px}'+
+    '.faq b{display:block;margin-bottom:6px}.faq p{margin:0;color:#5a4d44}'+
+    '.tags span{display:inline-block;border:1px solid #cdbba0;border-radius:999px;padding:5px 12px;margin:0 6px 6px 0;font-size:13px;background:#fff}'+
+    '</style></head><body><div class="wrap">'+
+    '<div class="meta">Preview'+($('#b_category').value?' · '+escHtml($('#b_category').value):'')+'</div>'+
+    '<h1>'+escHtml(title)+'</h1>'+
+    ($('#b_excerpt').value?'<p class="lead">'+escHtml($('#b_excerpt').value)+'</p>':'')+
+    (postCover?'<img src="'+escHtml(postCover)+'" alt="'+escHtml($('#b_imageAlt').value)+'">':'')+
+    '<div>'+content+'</div>'+
+    (faqs.length?'<h2>Frequently asked questions</h2>'+faqs.map(function(f){return '<div class="faq"><b>'+escHtml(f.q)+'</b><p>'+escHtml(f.a)+'</p></div>'}).join(''):'')+
+    (tags.length?'<div class="tags" style="margin-top:24px">'+tags.map(function(t){return '<span>'+escHtml(t)+'</span>'}).join('')+'</div>':'')+
+    '</div></body></html>';
+  w.document.write(html);w.document.close();
+}
+async function savePost(status){
+  var btn=(status==='draft')?$('#postDraftBtn'):$('#postSaveBtn');
+  var err=$('#postEditorErr');err.textContent='';
+  var title=$('#b_title').value.trim();
+  var content=sanitizePostHTML($('#rte').innerHTML);
+  $('#b_content').value=content;
   if(!title){err.textContent='Title likhein.';return}
   if(!content){err.textContent='Content likhein.';return}
+  var faqs=readFaqs();
+  var oldLabel=btn.textContent;
   btn.disabled=true;btn.textContent='Saving…';
+  $('#postDraftBtn').disabled=true;$('#postSaveBtn').disabled=true;
   try{
     var dateVal=$('#b_date').value;
     var payload={
@@ -1690,9 +1975,16 @@ $('#postForm').addEventListener('submit',async function(e){
       excerpt:$('#b_excerpt').value.trim()||null,
       content:content,
       cover_url:postCover||null,
-      tags:$('#b_tags').value.split(',').map(function(s){return s.trim()}).filter(Boolean),
-      status:$('#b_status').value==='draft'?'draft':'published',
-      published_at:dateVal?new Date(dateVal+'T09:00:00').toISOString():new Date().toISOString()
+      image_alt:$('#b_imageAlt').value.trim()||null,
+      category:$('#b_category').value.trim()||null,
+      author_name:$('#b_author').value.trim()||'Naincy Dhull',
+      tags:readTags(),
+      faqs:faqs,
+      meta_title:$('#b_metaTitle').value.trim()||null,
+      meta_description:$('#b_metaDesc').value.trim()||null,
+      status:status==='draft'?'draft':'published',
+      published_at:dateVal?new Date(dateVal+'T09:00:00').toISOString():new Date().toISOString(),
+      updated_at:new Date().toISOString()
     };
     var r=editingPost?await sb.from('posts').update(payload).eq('id',editingPost.id).select():await sb.from('posts').insert(payload).select();
     if(r.error)throw r.error;
@@ -1703,11 +1995,93 @@ $('#postForm').addEventListener('submit',async function(e){
       if(at>=0)posts[at]=saved;else posts.unshift(saved);
     }else posts.unshift(saved);
     $('#postEditor').close();renderPosts();
-    toast(payload.status==='draft'?'Draft saved — website par nahi dikhega':'Post published — blog.html par dikhega');
+    toast(payload.status==='draft'?'Draft saved — website par nahi dikhega':'Post published — /blog par dikh jayega');
     loadPosts();
   }catch(ex){err.textContent=nice(ex)}
-  btn.disabled=false;btn.textContent='Save';
+  btn.disabled=false;btn.textContent=oldLabel;
+  $('#postDraftBtn').disabled=false;$('#postSaveBtn').disabled=false;
+}
+$('#b_coverFile').addEventListener('change',async function(e){
+  var f=e.target.files&&e.target.files[0];if(!f)return;
+  try{
+    var inp=e.target;inp.disabled=true;
+    postCover=await upload(await compress(f,1400),'blog/'+Date.now()+'.jpg');
+    $('#b_coverUrlText').value=postCover;
+    drawCover();toast('Cover uploaded');
+  }catch(ex){toast(nice(ex),true)}
+  e.target.disabled=false;e.target.value='';
 });
+$('#b_coverUrlText').addEventListener('input',function(){
+  postCover=this.value.trim();
+  drawCover();
+});
+$('#b_coverClear').addEventListener('click',function(){
+  postCover='';$('#b_coverUrlText').value='';$('#b_coverFile').value='';drawCover();
+});
+$('#b_title').addEventListener('input',function(){
+  if(!slugTouched)$('#b_slug').value=postSlug($('#b_title').value);
+  updateSlugPrev();
+});
+$('#b_slug').addEventListener('input',function(){slugTouched=true;updateSlugPrev()});
+$('#b_status').addEventListener('change',syncStatusBtn);
+$('#b_faqAdd').addEventListener('click',function(){
+  postFaqs.push({q:'',a:''});
+  renderFaqEditor();
+  var rows=$$('#b_faqList .faq-row');
+  if(rows.length){var last=rows[rows.length-1].querySelector('.faq-q');if(last)last.focus()}
+});
+$('#rteToolbar').addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('button'):null;
+  if(!b||!this.contains(b))return;
+  if(b.dataset.block){
+    rteCmd('formatBlock','<'+b.dataset.block+'>');
+    return;
+  }
+  if(b.dataset.cmd)rteCmd(b.dataset.cmd);
+});
+$('#rteFont').addEventListener('change',function(){if(this.value){rteCmd('fontName',this.value);this.value=''}});
+$('#rteSize').addEventListener('change',function(){if(this.value){rteCmd('fontSize',this.value);this.value=''}});
+$('#rteColor').addEventListener('input',function(){rteCmd('foreColor',this.value)});
+$('#rteLink').addEventListener('click',function(){
+  var url=prompt('Link URL (https://…, mailto:… ya /path)','https://');
+  if(!url)return;
+  url=url.trim();
+  if(!/^(https?:\/\/|mailto:|tel:|\/|#)/i.test(url)){toast('Sirf http(s), mailto, tel, / ya # link chalega',true);return}
+  rteCmd('createLink',url);
+});
+$('#rteImgUrl').addEventListener('click',function(){
+  var url=prompt('Image URL (https://… ya /images/…)');
+  if(!url)return;
+  url=url.trim().replace(/"/g,'');
+  if(!/^(https?:\/\/|\/)/i.test(url)){toast('Image URL https:// ya / se shuru hona chahiye',true);return}
+  rteCmd('insertHTML','<img src="'+url+'" alt="">');
+});
+var rteFile=document.createElement('input');
+rteFile.type='file';rteFile.accept='image/*';rteFile.style.display='none';
+document.body.appendChild(rteFile);
+$('#rteImgFile').addEventListener('click',function(){rteFile.value='';rteFile.click()});
+rteFile.addEventListener('change',async function(e){
+  var f=e.target.files&&e.target.files[0];if(!f)return;
+  try{
+    $('#rteImgFile').disabled=true;
+    var url=await upload(await compress(f,1400),'blog/'+Date.now()+'-'+Math.random().toString(36).slice(2,7)+'.jpg');
+    rteCmd('insertHTML','<img src="'+url+'" alt="">');
+    toast('Image inserted');
+  }catch(ex){toast(nice(ex),true)}
+  $('#rteImgFile').disabled=false;e.target.value='';
+});
+$('#addPostBtn').addEventListener('click',function(){openPostEditor(null)});
+$('#postCancelBtn').addEventListener('click',function(){$('#postEditor').close()});
+$('#refreshPosts').addEventListener('click',loadPosts);
+$('#postSearch').addEventListener('input',function(){postFilter=this.value;renderPosts()});
+$('#postPreviewBtn').addEventListener('click',previewPost);
+$('#postDraftBtn').addEventListener('click',function(){savePost('draft')});
+$('#postForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  savePost($('#b_status').value==='draft'?'draft':'published');
+});
+var updMt=bindCount('#b_metaTitle','#b_mtCount',60);
+var updMd=bindCount('#b_metaDesc','#b_mdCount',160);
 
 /* =========================================================
    Import EVERYTHING that is written in index.html

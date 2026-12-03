@@ -269,9 +269,9 @@ function postCanonical(slug){
   return location.origin+'/blog.html';
 }
 /* ---------- HTML sanitizer (sirf allowlisted tags/styles) ---------- */
-var SAFE_TAGS={P:1,BR:1,H2:1,H3:1,H4:1,UL:1,OL:1,LI:1,STRONG:1,B:1,EM:1,I:1,U:1,S:1,DEL:1,INS:1,CODE:1,PRE:1,BLOCKQUOTE:1,HR:1,A:1,IMG:1,SPAN:1,DIV:1,SUB:1,SUP:1,MARK:1,SMALL:1,FIGURE:1,FIGCAPTION:1};
+var SAFE_TAGS={P:1,BR:1,H2:1,H3:1,H4:1,UL:1,OL:1,LI:1,STRONG:1,B:1,EM:1,I:1,U:1,S:1,DEL:1,INS:1,CODE:1,PRE:1,BLOCKQUOTE:1,HR:1,A:1,IMG:1,SPAN:1,DIV:1,SUB:1,SUP:1,MARK:1,SMALL:1,FONT:1,FIGURE:1,FIGCAPTION:1};
 var DROP_TAGS={SCRIPT:1,STYLE:1,IFRAME:1,OBJECT:1,EMBED:1,FORM:1,INPUT:1,BUTTON:1,SELECT:1,TEXTAREA:1,LINK:1,META:1,BASE:1,SVG:1,MATH:1,CANVAS:1,VIDEO:1,AUDIO:1,APPLET:1,FRAME:1,FRAMESET:1,NOSCRIPT:1,TEMPLATE:1};
-var SAFE_ATTR={A:['href','title','target','rel'],IMG:['src','alt','title'],LI:['value'],DIV:['style'],SPAN:['style'],P:['style'],H2:['style'],H3:['style'],H4:['style'],BLOCKQUOTE:['style'],UL:['style'],OL:['style'],CODE:['style'],PRE:['style'],FIGURE:['style'],FIGCAPTION:['style']};
+var SAFE_ATTR={A:['href','title','target','rel'],IMG:['src','alt','title'],LI:['value'],FONT:['size','color','face'],DIV:['style'],SPAN:['style'],P:['style'],H2:['style'],H3:['style'],H4:['style'],BLOCKQUOTE:['style'],UL:['style'],OL:['style'],CODE:['style'],PRE:['style'],FIGURE:['style'],FIGCAPTION:['style']};
 var SAFE_STYLE={'font-family':1,'font-size':1,'color':1,'text-align':1,'background-color':1,'text-decoration':1,'font-style':1,'font-weight':1,'letter-spacing':1,'line-height':1,'margin-left':1,'padding-left':1,'border-left':1,'width':1,'height':1,'max-width':1};
 var SIZE_WORDS={'xx-small':'9px','x-small':'10px','small':'13px','medium':'16px','large':'18px','x-large':'24px','xx-large':'32px','xxx-large':'40px'};
 function cleanStyle(v){
