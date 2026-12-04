@@ -126,7 +126,7 @@ create table if not exists public.posts (
   content      text not null default '',
   cover_url    text,
   tags         text[] not null default '{}',
-  status       text not null default 'published' check (status in ('draft','published')),
+  status       text not null default 'published' check (status in ('draft','scheduled','published')),
   published_at timestamptz not null default now(),
   created_at   timestamptz not null default now()
 );
@@ -139,6 +139,27 @@ alter table public.posts add column if not exists meta_title text;
 alter table public.posts add column if not exists meta_description text;
 alter table public.posts add column if not exists faqs jsonb not null default '[]'::jsonb;
 alter table public.posts add column if not exists updated_at timestamptz not null default now();
+alter table public.posts add column if not exists focus_keyword text;
+alter table public.posts add column if not exists experience_notes text[] not null default '{}';
+alter table public.posts add column if not exists target_reader text;
+alter table public.posts add column if not exists language text not null default 'English';
+alter table public.posts add column if not exists noindex boolean not null default false;
+alter table public.posts add column if not exists facts_checked boolean not null default false;
+alter table public.posts add column if not exists facts_to_check jsonb not null default '[]'::jsonb;
+alter table public.posts add column if not exists scheduled_at timestamptz;
+do $$
+declare c record;
+begin
+  for c in
+    select conname from pg_constraint
+    where conrelid = 'public.posts'::regclass and contype = 'c'
+      and pg_get_constraintdef(oid) like '%status%'
+  loop
+    execute format('alter table public.posts drop constraint %I', c.conname);
+  end loop;
+  alter table public.posts add constraint posts_status_check
+    check (status in ('draft','scheduled','published'));
+end $$;
 
 grant select on table public.posts to anon;
 grant select, insert, update, delete on table public.posts to authenticated;
