@@ -24,7 +24,8 @@ Open `admin.html`, log in with your Supabase admin email, and you get:
 - **Education** – timeline items (year, title, percent, description)
 - **Skills** – skill cards + the "Tools I Use" toolkit list
 - **Projects** – section heading + full project CRUD (title, type, description, key points, tags, order, live link, screenshots with captions)
-- **Blog** – write/edit/delete posts with a rich text editor: title, slug, category, author, excerpt, formatting (headings, lists, bold/italic, links, images), tags, published/draft, date, meta title/description, image alt, and FAQs. Add a cover by uploading or pasting a URL. Posts appear on `/blog`; clicking one opens `/blog/<slug>`.
+- **Blog** – write/edit/delete posts with a rich text editor: title, slug, category, author, excerpt, formatting (headings, lists, bold/italic, links, images), tags, published/draft/scheduled, date, meta title/description, image alt, and FAQs. Add a cover by uploading or pasting a URL. Posts appear on `/blog`; clicking one opens `/blog/<slug>`.
+  - **✨ Blog Agent** (top of the Blog tab): paste a focus keyword, a few notes from your own experience, the target reader and language → the agent suggests **3 titles + an outline**, then writes a **full draft** (content, SEO, tags, FAQs). AI uses **Groq** (free tier): get a key at [console.groq.com](https://console.groq.com) → API Keys, paste it under ⚙ AI Settings (saved only in your browser, never in the code). AI drafts always save as **draft** — you review them and tick **Facts Checked** before Publish. Posts can be **scheduled** (`scheduled_at`), marked **noindex**, and each field has a **↻ regenerate** button; **✨ AI SEO** re-fills all SEO fields on an existing draft.
 - **Contact** – heading + contact list (Email, LinkedIn, GitHub, Location, …) which also drives the footer "Get in touch" links
 - **Settings** – browser title, meta description, logo/brand name, footer line, copyright, and a **one-click import** of everything already written in `index.html`
 - **Messages** – contact form messages, reply/delete
@@ -38,6 +39,8 @@ Every **Save** on profile/about/education/skills/projects/contact/settings write
 3. Press **Run** (safe to run again, it deletes nothing)
 4. Paste the whole contents of `blog-seed.sql` and press **Run** (adds 7 demo posts; skip it if you prefer an empty blog)
 5. Reload `admin.html`
+
+> Already set up before? Run `setup.sql` once more — it now also adds the **Blog Agent columns** (`focus_keyword`, `experience_notes`, `target_reader`, `language`, `noindex`, `facts_checked`, `facts_to_check`, `scheduled_at`) and allows the `scheduled` status. Nothing existing is deleted.
 
 This creates the `site_content` table and the `posts` table for the blog, and also fixes two things that were broken before:
 
@@ -63,7 +66,9 @@ Saving a project updates the admin list and preview immediately (no page reload)
 - Single post: `https://naincydhull-portfolio.vercel.app/blog/<slug>`
 - `vercel.json` points those URLs at `blog.html` — without it Vercel returns 404 for `/blog`.
 - Render serves `/blog` on its own but cannot serve `/blog/<slug>` (it ignores `vercel.json`); use the Vercel link for single posts.
-- Posts can be edited in **admin → Blog**: rich text, categories, SEO title/description, FAQs, draft/publish toggle.
+- Posts can be edited in **admin → Blog**: rich text, categories, SEO title/description, FAQs, draft/schedule/publish toggle.
+- New posts can be drafted with the **✨ Blog Agent** (Groq AI) — outline first, full draft second; you always review and tick **Facts Checked** before publishing.
+- `noindex` posts get `<meta name="robots" content="noindex,nofollow">`; every post shows a small author box, and a missing cover falls back to `og-image.jpg`.
 
 ## SEO / live URL
 
