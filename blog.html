@@ -73,6 +73,10 @@ main{max-width:1000px;margin:0 auto;padding:72px 24px 90px}
 #postTags{display:flex;flex-wrap:wrap;gap:8px;margin-top:34px;padding-top:22px;border-top:1px solid var(--line)}
 #postTags:empty{display:none}
 #postTags span{font-size:13px;padding:6px 14px;border:1px solid #cdbba0;border-radius:999px;background:rgba(255,255,255,.5);color:#4a3f38}
+.author-box{display:flex;flex-direction:column;gap:3px;margin-top:26px;padding:16px 18px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.author-box[hidden]{display:none}
+.author-box b{font-size:15.5px;color:var(--ink)}
+.author-box span{font-size:13.5px;color:var(--mute)}
 .post-cta{margin-top:44px;padding:28px;background:var(--card);border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
 .post-cta b{font-family:'Playfair Display',serif;font-size:20px}
 .post-cta a{background:var(--brand);color:#fff;padding:12px 22px;font-size:15px}
@@ -178,6 +182,10 @@ main{padding:48px 20px 64px}
 <div id="faqList"></div>
 </section>
 <div id="postTags"></div>
+<aside class="author-box" id="authorBox" hidden>
+<b id="authorBoxName">Naincy Dhull</b>
+<span id="authorBoxLine">Digital Marketer &amp; Web Developer · Kaithal, Haryana</span>
+</aside>
 <div class="post-cta"><b>Want to work together?</b><a href="/#contact">Get in touch →</a></div>
 </article>
 </main>
@@ -350,6 +358,16 @@ function setCanonical(href){
   if(!el){el=document.createElement('link');el.setAttribute('rel','canonical');document.head.appendChild(el)}
   el.setAttribute('href',href);
 }
+function setRobots(noindex){
+  var old=document.head.querySelectorAll('meta[name="robots"]');
+  for(var i=0;i<old.length;i++)old[i].parentNode.removeChild(old[i]);
+  if(noindex){
+    var m=document.createElement('meta');
+    m.setAttribute('name','robots');
+    m.setAttribute('content','noindex,nofollow');
+    document.head.appendChild(m);
+  }
+}
 function setJSONLD(id,data){
   var el=document.getElementById(id);
   if(!el){el=document.createElement('script');el.type='application/ld+json';el.id=id;document.head.appendChild(el)}
@@ -369,6 +387,7 @@ function applyListSEO(){
   setMeta('name','twitter:description',DEFAULT_DESC);
   setMeta('name','twitter:image',BASE+'/og-image.jpg');
   dropJSONLD('postJSONLD');dropJSONLD('faqJSONLD');
+  setRobots(false);
 }
 function normalizeFaqs(v){
   if(!v)return [];
@@ -404,6 +423,7 @@ function applyPostSEO(p){
   if(p.category)art.articleSection=String(p.category);
   if(p.tags&&p.tags.length)art.keywords=p.tags.join(', ');
   setJSONLD('postJSONLD',art);
+  setRobots(!!p.noindex);
   var faqs=normalizeFaqs(p.faqs);
   if(faqs.length){
     setJSONLD('faqJSONLD',{'@context':'https://schema.org','@type':'FAQPage',
@@ -538,6 +558,11 @@ function showPost(p){
   var cover=q('postCover');
   if(p.cover_url){cover.src=p.cover_url;cover.alt=p.image_alt||p.title||'';cover.hidden=false}
   else{cover.hidden=true;cover.removeAttribute('src')}
+  var ab=q('authorBox');
+  if(ab){
+    q('authorBoxName').textContent=p.author_name||'Naincy Dhull';
+    ab.hidden=false;
+  }
   renderBody(p.content);
   renderFaqs(p.faqs);
   var tags=q('postTags');tags.replaceChildren();
@@ -625,6 +650,12 @@ if(searchInput)searchInput.addEventListener('input',function(){filter.q=searchIn
 if(catSelect)catSelect.addEventListener('change',function(){filter.cat=catSelect.value;renderList()});
 var backTop=q('backTop');
 if(backTop)backTop.addEventListener('click',function(e){e.preventDefault();window.scrollTo({top:0,behavior:'smooth'})});
+var coverImg=q('postCover');
+if(coverImg)coverImg.addEventListener('error',function(){
+  if(this.dataset.ph)return;
+  this.dataset.ph='1';
+  this.src=BASE+'/og-image.jpg';
+});
 load();
 applySite();
 })();
