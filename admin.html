@@ -232,6 +232,23 @@ dialog h2{font-size:26px}
 .faq-acts{display:flex;gap:6px;justify-content:flex-end}
 .slug-preview{font-size:13px;color:var(--mute);word-break:break-all}
 .slug-preview b{color:var(--brand);font-weight:500}
+.chk{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:14px;cursor:pointer}
+.chk input{margin-top:3px;accent-color:#1c7c3a}
+.checklist{list-style:none;margin:8px 0 0;padding:0;font-size:13.5px}
+.checklist li{padding:6px 10px;border-radius:8px;margin-bottom:5px;background:#f6f1e9;color:#8a4b1f}
+.checklist li.ok{background:#e7f6ea;color:#1c7c3a}
+.checklist li.bad{background:#fdeaea;color:#b3261e}
+.fact-row{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.fact-row input[type=checkbox]{width:16px;height:16px;accent-color:#1c7c3a;flex:none}
+.fact-row .ftext{flex:1;font-size:13.5px;word-break:break-word}
+.ag-title{display:flex;gap:8px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:6px;cursor:pointer;font-size:14px}
+.ag-title input{margin-top:3px;accent-color:var(--brand)}
+.ag-title .bad{color:#b3261e}
+#ag_progress{min-height:18px;margin:6px 0}
+#agentDialog{max-width:760px;width:min(94vw,760px)}
+#agentDialog .fieldset{margin-top:14px}
+#agentDialog summary{cursor:pointer;font-weight:600}
+.regen{padding:2px 7px;font-size:12px;line-height:1.4;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -487,7 +504,7 @@ dialog h2{font-size:26px}
 
 <!-- ============ BLOG ============ -->
 <div id="tab-blog" hidden>
-<div class="bar"><h2>Blog posts</h2><input id="postSearch" type="search" placeholder="Search posts…" aria-label="Search posts"><button class="ghost" id="refreshPosts">Refresh</button><button id="addPostBtn">+ Add post</button></div>
+<div class="bar"><h2>Blog posts</h2><input id="postSearch" type="search" placeholder="Search posts…" aria-label="Search posts"><button class="ghost" id="refreshPosts">Refresh</button><button type="button" class="ghost" id="agentOpenBtn">✨ Blog Agent</button><button id="addPostBtn">+ Add post</button></div>
 <p class="hint" style="margin-top:-8px">Posts website par <b>/blog</b> par dikhte hain. Draft posts website par nahi dikhte. Har post baad me edit, publish/unpublish ya delete ho sakta hai.</p>
 <div class="list" id="postList"></div>
 </div>
@@ -579,15 +596,21 @@ dialog h2{font-size:26px}
 <form id="postForm" method="dialog">
 <h2 id="postEditorTitle">Add post</h2>
 <div class="two">
-<label>Title *<input id="b_title" maxlength="140" required></label>
-<label>Slug <span class="hint">URL ke liye; khaali chhoden to title se ban jayega</span><input id="b_slug" maxlength="140" placeholder="my-first-post"></label>
+<label>Title * <button type="button" class="ghost small regen" data-regen="title" title="AI se title regenerate">↻</button><input id="b_title" maxlength="140" required></label>
+<label>Slug <button type="button" class="ghost small regen" data-regen="slug" title="AI se slug regenerate">↻</button><span class="hint">URL ke liye; khaali chhoden to title se ban jayega</span><input id="b_slug" maxlength="140" placeholder="my-first-post"></label>
 </div>
 <p class="slug-preview" id="b_slugPrev"></p>
 <div class="two">
 <label>Category <input id="b_category" list="b_cats" maxlength="60" placeholder="SEO, Web Development…"><datalist id="b_cats"></datalist></label>
 <label>Author name<input id="b_author" maxlength="80" placeholder="Naincy Dhull"></label>
 </div>
-<label>Short summary <span class="hint">blog list par dikhne wala chhota intro (max 400)</span><textarea id="b_excerpt" rows="2" maxlength="400"></textarea></label>
+<div class="two">
+<label>Focus keyword <span class="hint">2–5 words — SEO checklist isko track karti hai</span><input id="b_keyword" maxlength="80" placeholder="how to make portfolio website"></label>
+<label>Target reader <span class="hint">blog kiske liye hai</span><input id="b_reader" maxlength="140" placeholder="Beginners who know basic HTML"></label>
+</div>
+<label>Short summary <button type="button" class="ghost small regen" data-regen="excerpt" title="AI se summary regenerate">↻</button><span class="hint">blog list par dikhne wala chhota intro (max 200)</span><textarea id="b_excerpt" rows="2" maxlength="200"></textarea></label>
+<label>My Experience Notes <span class="hint">3–5 lines, har line ek point — AI inhe blog me use karta hai; publish se pehle khud check karein</span>
+<textarea id="b_notes" rows="3" placeholder="First point&#10;Second point&#10;Third point"></textarea></label>
 
 <div>
 <div class="flabel">Content * <span class="hint">heading, list, link, image, quote — sab yahin se</span></div>
@@ -617,37 +640,112 @@ dialog h2{font-size:26px}
 </div>
 
 <div class="two">
-<label>Tags <span class="hint">comma se alag</span><input id="b_tags" maxlength="200" placeholder="SEO, Marketing"></label>
-<label>Status<select id="b_status"><option value="published">Published</option><option value="draft">Draft</option></select></label>
+<label>Tags <button type="button" class="ghost small regen" data-regen="tags" title="AI se tags regenerate">↻</button><span class="hint">comma se alag, 3–6</span><input id="b_tags" maxlength="200" placeholder="portfolio, html, career"></label>
+<label>Status<select id="b_status"><option value="published">Published</option><option value="draft">Draft</option><option value="scheduled">Scheduled</option></select></label>
 </div>
+<div class="two">
 <label>Publish date<input id="b_date" type="date"></label>
+<label id="b_schedWrap" hidden>Schedule date & time <span class="hint">is time par apne aap publish</span><input id="b_scheduledAt" type="datetime-local"></label>
+<label>Language<select id="b_lang"><option>English</option><option>Hindi</option><option>Hinglish</option></select></label>
+</div>
+<p class="hint" id="b_updatedPrev"></p>
 
 <div class="two">
-<label>Meta title <span class="hint"><span class="cnt" id="b_mtCount">0/60</span></span><input id="b_metaTitle" maxlength="60" placeholder="Search me dikhne wala title"></label>
-<label>Meta description <span class="hint"><span class="cnt" id="b_mdCount">0/160</span></span><textarea id="b_metaDesc" rows="2" maxlength="160" placeholder="Search result me dikhne wali line"></textarea></label>
+<label>Meta title <button type="button" class="ghost small regen" data-regen="meta_title" title="AI se regenerate">↻</button><span class="hint"><span class="cnt" id="b_mtCount">0/60</span></span><input id="b_metaTitle" maxlength="60" placeholder="Search me dikhne wala title"></label>
+<label>Meta description <button type="button" class="ghost small regen" data-regen="meta_description" title="AI se regenerate">↻</button><span class="hint"><span class="cnt" id="b_mdCount">0/160</span></span><textarea id="b_metaDesc" rows="2" maxlength="160" placeholder="Search result me dikhne wali line"></textarea></label>
 </div>
 
 <div class="two">
 <label>Featured image <span class="hint">file upload — resize hokar upload hoti hai</span><input id="b_coverFile" type="file" accept="image/*"></label>
 <label>Featured image URL <span class="hint">ya paste karein (https://… ya /images/…)</span><input id="b_coverUrlText" type="text" placeholder="https://…"></label>
 </div>
-<label>Image alt text <span class="hint">image ke liye short description (SEO + accessibility)</span><input id="b_imageAlt" maxlength="140"></label>
+<label>Image alt text <button type="button" class="ghost small regen" data-regen="image_alt" title="AI se regenerate">↻</button><span class="hint">image ke liye short description (SEO + accessibility)</span><input id="b_imageAlt" maxlength="140"></label>
 <div class="photos" id="b_coverPrev" style="margin-top:4px"></div>
 <div style="margin-top:8px"><button type="button" class="ghost small" id="b_coverClear">Remove cover</button></div>
 
 <div>
-<div class="flabel">FAQs <span class="hint">accordion me dikhenge — add/remove/up-down se reorder</span></div>
+<div class="flabel">FAQs <button type="button" class="ghost small regen" data-regen="faqs" title="AI se FAQs regenerate">↻</button> <span class="hint">accordion me dikhenge — 3–5, add/remove/up-down se reorder</span></div>
 <div id="b_faqList" style="margin-top:10px"></div>
 <button type="button" class="ghost small" id="b_faqAdd">+ Add FAQ</button>
+</div>
+
+<div style="margin-top:14px">
+<div class="flabel">Facts to Check <span class="hint">AI ke har number/date/naam wale fact ki list — publish se pehle har item tick karna zaroori</span></div>
+<div id="b_factsList" style="margin-top:10px"></div>
+<div class="addrow" style="margin-top:8px"><input id="b_factNew" maxlength="200" placeholder="Naya fact khud add karein…" style="flex:1"><button type="button" class="ghost small" id="b_factAdd">+ Add</button></div>
+</div>
+
+<div style="margin-top:14px">
+<div class="flabel">SEO Score <span class="hint">har point green hona chahiye</span> <button type="button" class="ghost small" id="checkBlogBtn">Check My Blog</button></div>
+<ul id="seoChecklist" class="checklist" style="margin-top:8px"></ul>
+</div>
+
+<div class="fieldset" style="margin-top:14px">
+<label class="chk"><input type="checkbox" id="b_factsChecked"> <span><b>Facts Checked</b> — maine saare facts check kar liye hain. Publish button tabhi khulta hai jab ye tick ho.</span></label>
+<label class="chk"><input type="checkbox" id="b_readTick"> <span>Maine poora blog ek baar padh liya — koi ajeeb line nahi.</span></label>
+<label class="chk"><input type="checkbox" id="b_imgTick"> <span>Image mera ya free site (Unsplash/Pexels/Pixabay) ka hai.</span></label>
+<label class="chk"><input type="checkbox" id="b_noindex"> <span><b>Hide from Google (noindex)</b> — site par rahega, Google search me nahi aayega. Default off; sirf test posts ke liye on karein.</span></label>
 </div>
 
 <div class="err" id="postEditorErr" role="alert"></div>
 <div class="actions">
 <button type="button" class="ghost" id="postCancelBtn">Cancel</button>
 <button type="button" class="ghost" id="postPreviewBtn">Preview</button>
+<button type="button" class="ghost" id="postSeoBtn" title="Current content par AI se SEO fields bharwao">✨ AI SEO</button>
 <button type="button" class="ghost" id="postDraftBtn">Save draft</button>
 <button type="submit" id="postSaveBtn">Publish</button>
 </div>
+</form>
+</dialog>
+
+<dialog id="agentDialog">
+<form id="agentForm" method="dialog">
+<h2>✨ Blog Agent</h2>
+<p class="hint">Apni details bharein → <b>1. Generate Outline</b> → title chunein + outline approve karein → <b>2. Write Full Blog</b>. AI hamesha <b>Draft</b> me save karta hai — facts check karke aap Publish karte ho.</p>
+
+<div class="fieldset">
+<h3>Aapki details <span class="hint">(AI isi se blog “aapka” banata hai)</span></h3>
+<label>Focus keyword * <span class="hint">2–5 words — wo line jo log Google pe type karte hain. Har blog ka alag hona chahiye.</span>
+<input id="ag_keyword" maxlength="80" placeholder="how to make portfolio website" required></label>
+<label>My Experience Notes * <span class="hint">3–5 points — har line ek point, sirf sachchi baatein. AI inhe blog me kam se kam 2 jagah use karega.</span>
+<textarea id="ag_notes" rows="4" placeholder="My first portfolio took 3 days on plain HTML.&#10;Adding a contact form got me my first freelance query.&#10;I always keep the home page under one screen." required></textarea></label>
+<div class="two">
+<label>Target reader * <span class="hint">1 line — ye blog kiske liye hai</span><input id="ag_reader" maxlength="140" placeholder="Beginners who know basic HTML and want their first portfolio" required></label>
+<label>Language<select id="ag_lang"><option>English</option><option>Hindi</option><option>Hinglish</option></select></label>
+</div>
+<label>Category<select id="ag_cat">
+<option>Web Development</option><option>Digital Marketing</option><option>SEO</option><option>AI</option><option>Video Editing</option><option>Career</option><option>Case Study</option>
+</select></label>
+</div>
+
+<details class="fieldset" id="ag_settings">
+<summary>⚙ AI Settings (Groq — free tier)</summary>
+<label style="margin-top:10px">API key <span class="hint">sirf is browser ki localStorage me save hoti hai — code/repo me kabhi nahi. Free key: console.groq.com → API Keys</span>
+<input id="ag_key" type="password" autocomplete="off" placeholder="gsk_…"></label>
+<div class="two">
+<label>Model<input id="ag_model" placeholder="llama-3.3-70b-versatile"></label>
+<button type="button" class="ghost small" id="ag_keySave" style="align-self:end;margin-bottom:6px">Save key</button>
+</div>
+<p class="hint" id="ag_keyStatus"></p>
+</details>
+
+<div class="actions" style="margin-top:14px">
+<button type="button" id="ag_outlineBtn">1. Generate Outline</button>
+<button type="button" id="ag_writeBtn" disabled>2. Write Full Blog</button>
+</div>
+<p class="hint" id="ag_progress" aria-live="polite"></p>
+
+<div id="ag_outlineBox" hidden style="margin-top:10px">
+<div class="flabel">Title options <span class="hint">ek chunein — 40–65 characters, focus keyword ke saath</span></div>
+<div id="ag_titles" style="margin:8px 0 14px"></div>
+<div class="flabel">Outline <span class="hint">H2:/H3: lines — edit karke approve karein</span></div>
+<textarea id="ag_outline" rows="8" spellcheck="false" placeholder="H2: Main section&#13;H3: Sub point"></textarea>
+<div class="actions" style="margin-top:10px">
+<button type="button" id="ag_approveBtn">✓ Approve → Full blog likho</button>
+</div>
+</div>
+
+<div class="err" id="agentErr" role="alert"></div>
 </form>
 </dialog>
 <div id="toast" hidden></div>
@@ -1802,6 +1900,11 @@ function normalizeFaqList(v){
 async function loadPosts(){
   var box=$('#postList');box.replaceChildren();
   box.appendChild(el('p','empty','Loading posts…'));
+  try{
+    var flip=await sb.from('posts').update({status:'published',published_at:new Date().toISOString(),updated_at:new Date().toISOString()})
+      .eq('status','scheduled').lte('scheduled_at',new Date().toISOString()).select();
+    if(flip.error)console.warn('admin: schedule flip skipped —',flip.error.message);
+  }catch(e){console.warn('admin: schedule flip skipped —',e)}
   var r=await sb.from('posts').select('*').order('published_at',{ascending:false});
   if(r.error){
     box.replaceChildren();
@@ -1834,9 +1937,11 @@ function renderPosts(){
     meta.appendChild(el('span',null,'/blog/'+(p.slug||'')));
     if(p.category)meta.appendChild(el('span',null,p.category));
     var tdStatus=el('td');
-    tdStatus.appendChild(el('span','badge '+(p.status==='draft'?'draft':'published'),p.status==='draft'?'Draft':'Published'));
+    var stLabel=p.status==='draft'?'Draft':p.status==='scheduled'?'Scheduled':'Published';
+    var stCls=p.status==='published'?'published':'draft';
+    tdStatus.appendChild(el('span','badge '+stCls,stLabel));
     var tdDate=el('td');tdDate.textContent=fmtDate(p.published_at)||'—';
-    var acts=el('td','acts'),eb=el('button','ghost small','Edit'),tb=el('button','ghost small',p.status==='draft'?'Publish':'Unpublish'),db=el('button','danger small','Delete');
+    var acts=el('td','acts'),eb=el('button','ghost small','Edit'),tb=el('button','ghost small',p.status==='published'?'Unpublish':'Publish'),db=el('button','danger small','Delete');
     eb.addEventListener('click',function(){openPostEditor(p)});
     tb.addEventListener('click',function(){togglePost(p)});
     db.addEventListener('click',function(){removePost(p)});
@@ -1846,8 +1951,10 @@ function renderPosts(){
   table.appendChild(tbody);box.appendChild(table);
 }
 async function togglePost(p){
-  var next=p.status==='draft'?'published':'draft';
-  var r=await sb.from('posts').update({status:next,updated_at:new Date().toISOString()}).eq('id',p.id).select();
+  var next=p.status==='published'?'draft':'published';
+  var payload={status:next,updated_at:new Date().toISOString()};
+  if(next==='published')payload.published_at=new Date().toISOString();
+  var r=await sb.from('posts').update(payload).eq('id',p.id).select();
   if(r.error){toast(nice(r.error),true);return}
   p.status=next;renderPosts();
   toast(next==='draft'?'Post unpublished — website par nahi dikhega':'Post published — /blog par dikh jayega');
@@ -1860,7 +1967,87 @@ async function removePost(p){
   posts=posts.filter(function(x){return x.id!==p.id});
   renderPosts();toast('Post deleted');
 }
-var editingPost=null,postCover='',postFaqs=[],slugTouched=false;
+var editingPost=null,postCover='',postFaqs=[],slugTouched=false,postFacts=[];
+function normalizeFacts(v){
+  if(!v)return [];
+  var list=v;
+  if(typeof v==='string'){try{list=JSON.parse(v)}catch(e){return []}}
+  if(!Array.isArray(list))return [];
+  return list.map(function(f){return {fact:String((f&&f.fact)||''),checked:!!(f&&f.checked)}})
+    .filter(function(f){return f.fact});
+}
+function renderFacts(){
+  var box=$('#b_factsList');if(!box)return;
+  box.replaceChildren();
+  if(!postFacts.length){box.appendChild(el('p','hint','Abhi koi fact nahi — AI ise fill karega, ya + Add se khud likhein.'));return}
+  postFacts.forEach(function(f,i){
+    var row=el('div','fact-row');
+    var cb=el('input');cb.type='checkbox';cb.checked=!!f.checked;
+    cb.addEventListener('change',function(){postFacts[i].checked=cb.checked;renderChecklist()});
+    var tx=el('span','ftext',f.fact);
+    var rm=el('button','danger small','✕');rm.type='button';rm.title='Remove fact';
+    rm.addEventListener('click',function(){postFacts.splice(i,1);renderFacts();renderChecklist()});
+    row.append(cb,tx,rm);
+    box.appendChild(row);
+  });
+}
+function checklistItems(){
+  var title=$('#b_title').value.trim(),
+      kw=$('#b_keyword').value.trim().toLowerCase(),
+      slug=postSlug($('#b_slug').value||title),
+      metaT=$('#b_metaTitle').value.trim(),
+      metaD=$('#b_metaDesc').value.trim(),
+      content=sanitizePostHTML($('#rte').innerHTML),
+      text=stripTagsLike(content).toLowerCase(),
+      h2s=(content.match(/<h2[^>]*>([\s\S]*?)<\/h2>/gi)||[]).join(' ').toLowerCase(),
+      words=stripTagsLike(content).split(/\s+/).filter(Boolean).length,
+      notes=($('#b_notes').value||'').split('\n').map(function(s){return s.trim()}).filter(Boolean),
+      tags=readTags(),faqs=readFaqs(),
+      internal=(content.match(/href=["']\/blog\//g)||[]).length,
+      hasCover=!!postCover,alt=$('#b_imageAlt').value.trim();
+  function inTitle(){return !kw||title.toLowerCase().indexOf(kw)>=0}
+  function inSlug(){return !kw||slug.indexOf(kw.replace(/\s+/g,'-'))>=0}
+  function inIntro(){return !kw||text.slice(0,400).indexOf(kw)>=0}
+  function inH2(){return !kw||h2s.indexOf(kw)>=0}
+  function inMetaD(){return !kw||metaD.toLowerCase().indexOf(kw)>=0}
+  var unique=!posts.some(function(p){return p.slug===slug&&(!editingPost||p.id!==editingPost.id)});
+  var allFacts=postFacts.every(function(f){return f.checked});
+  return [
+    {ok:inTitle(),t:'Focus keyword title me hai'},
+    {ok:inSlug(),t:'Focus keyword slug me hai'},
+    {ok:inIntro(),t:'Focus keyword pehli 2–3 lines me hai'},
+    {ok:inH2(),t:'Focus keyword kam se kam ek H2 me hai'},
+    {ok:inMetaD(),t:'Focus keyword meta description me hai'},
+    {ok:title.length>=40&&title.length<=65,t:'Title 40–65 characters ('+title.length+')'},
+    {ok:metaT.length>0&&metaT.length<=60,t:'Meta title ≤60 ('+metaT.length+')'},
+    {ok:metaD.length>=140&&metaD.length<=160,t:'Meta description 140–160 ('+metaD.length+')'},
+    {ok:/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)&&slug.length>0&&unique,t:'Slug chhota, lowercase, unique ('+(slug||'—')+')'},
+    {ok:words>=800,t:'Blog ≥800 words ('+words+')'},
+    {ok:(content.indexOf('<h1')<0),t:'Content me sirf ek H1 (title) hai'},
+    {ok:hasCover&&alt.length>0,t:'Cover image + alt text dono hain'},
+    {ok:internal>=2&&internal<=5,t:'2–3 internal links ('+internal+')'},
+    {ok:faqs.length>=3&&faqs.length<=5,t:'3–5 FAQs ('+faqs.length+')'},
+    {ok:notes.length>=3&&notes.length<=5,t:'Experience notes 3–5 points ('+notes.length+')'},
+    {ok:tags.length>=3&&tags.length<=6,t:'3–6 tags ('+tags.length+')'},
+    {ok:allFacts&&postFacts.length>0,t:'Saare Facts to Check tick hain ('+postFacts.length+')'},
+    {ok:$('#b_factsChecked').checked,t:'Facts Checked box ticked hai'},
+    {ok:$('#b_readTick').checked,t:'Poora blog ek baar padh liya (manual)'},
+    {ok:$('#b_imgTick').checked,t:'Image mera/free site ka hai (manual)'}
+  ];
+}
+function stripTagsLike(s){return String(s==null?'':s).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}
+function renderChecklist(){
+  var ul=$('#seoChecklist');if(!ul)return;
+  ul.replaceChildren();
+  var items=checklistItems(),pass=0;
+  items.forEach(function(it){
+    var li=el('li',it.ok?'ok':'bad',(it.ok?'✓ ':'✗ ')+it.t);
+    if(it.ok)pass++;
+    ul.appendChild(li);
+  });
+  var sum=el('li',pass===items.length?'ok':'bad','Score: '+pass+'/'+items.length+' — '+(pass===items.length?'sab green ✓':'kuch points pending'));
+  ul.appendChild(sum);
+}
 function drawCover(){
   var box=$('#b_coverPrev');box.replaceChildren();
   if(postCover){var d=el('div','prev'),im=el('img');im.src=postCover;im.alt='';d.appendChild(im);box.appendChild(d)}
@@ -1926,13 +2113,15 @@ function updateSlugPrev(){
 }
 function syncStatusBtn(){
   var s=$('#b_status').value;
-  $('#postSaveBtn').textContent=s==='draft'?'Save draft':'Publish';
+  $('#postSaveBtn').textContent=s==='draft'?'Save draft':s==='scheduled'?'Schedule':'Publish';
   $('#postDraftBtn').hidden=(s==='draft');
+  var w=$('#b_schedWrap');if(w)w.hidden=(s!=='scheduled');
 }
 function openPostEditor(p){
   editingPost=p||null;
   postCover=(p&&p.cover_url)||'';
   postFaqs=normalizeFaqList(p&&p.faqs);
+  postFacts=normalizeFacts(p&&p.facts_to_check);
   slugTouched=!!(p&&p.slug);
   $('#postEditorErr').textContent='';
   $('#postEditorTitle').textContent=p?'Edit post':'Add post';
@@ -1940,12 +2129,23 @@ function openPostEditor(p){
   $('#b_slug').value=p?p.slug||'':'';
   $('#b_category').value=(p&&p.category)||'';
   $('#b_author').value=(p&&p.author_name)||'Naincy Dhull';
+  $('#b_keyword').value=(p&&p.focus_keyword)||'';
+  $('#b_reader').value=(p&&p.target_reader)||'';
+  $('#b_lang').value=(p&&p.language)||'English';
+  $('#b_notes').value=p&&p.experience_notes?p.experience_notes.join('\n'):'';
   $('#b_excerpt').value=p?p.excerpt||'':'';
   $('#b_content').value=p?p.content||'':'';
   $('#rte').innerHTML=(p&&p.content)?sanitizePostHTML(p.content):'';
   $('#b_tags').value=p&&p.tags?p.tags.join(', '):'';
-  $('#b_status').value=p&&p.status==='draft'?'draft':'published';
+  $('#b_status').value=p?String(p.status||'published'):'published';
+  if(!['draft','scheduled','published'].includes($('#b_status').value))$('#b_status').value='published';
   $('#b_date').value=p?fmtDate(p.published_at):fmtDate(new Date().toISOString());
+  $('#b_scheduledAt').value=p&&p.scheduled_at?toLocalInput(p.scheduled_at):'';
+  $('#b_factsChecked').checked=!!(p&&p.facts_checked);
+  $('#b_noindex').checked=!!(p&&p.noindex);
+  $('#b_readTick').checked=false;
+  $('#b_imgTick').checked=false;
+  $('#b_updatedPrev').textContent=p&&p.updated_at?('Last updated: '+fmtDate(p.updated_at)):'';
   $('#b_metaTitle').value=(p&&p.meta_title)||'';
   $('#b_metaDesc').value=(p&&p.meta_description)||'';
   $('#b_imageAlt').value=(p&&p.image_alt)||'';
@@ -1953,12 +2153,22 @@ function openPostEditor(p){
   $('#b_coverUrlText').value=(p&&p.cover_url)||'';
   fillCatDatalist();
   renderFaqEditor();
+  renderFacts();
   drawCover();
   updateSlugPrev();
   syncStatusBtn();
   if(typeof updMt==='function')updMt();
   if(typeof updMd==='function')updMd();
+  renderChecklist();
   $('#postEditor').showModal();
+}
+function toLocalInput(iso){
+  try{
+    var d=new Date(iso);
+    if(isNaN(d.getTime()))return '';
+    var pad=function(n){return (n<10?'0':'')+n};
+    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+  }catch(e){return ''}
 }
 function rteCmd(cmd,val){
   var rte=$('#rte');
@@ -2005,12 +2215,22 @@ async function savePost(status){
   $('#b_content').value=content;
   if(!title){err.textContent='Title likhein.';return}
   if(!content){err.textContent='Content likhein.';return}
+  if(status!=='draft'){
+    if(!$('#b_factsChecked').checked){err.textContent='Pehle “Facts Checked” tick karein — bina facts check kiye publish nahi.';return}
+    if(status==='scheduled'){
+      var sv=$('#b_scheduledAt').value;
+      if(!sv){err.textContent='Schedule date & time choose karein.';return}
+      if(new Date(sv).getTime()<=Date.now()){err.textContent='Schedule time future ka hona chahiye.';return}
+    }
+  }
   var faqs=readFaqs();
+  var notes=$('#b_notes').value.split('\n').map(function(s){return s.trim()}).filter(Boolean);
   var oldLabel=btn.textContent;
   btn.disabled=true;btn.textContent='Saving…';
   $('#postDraftBtn').disabled=true;$('#postSaveBtn').disabled=true;
   try{
     var dateVal=$('#b_date').value;
+    var sched=$('#b_scheduledAt').value;
     var payload={
       title:title,
       slug:uniqueSlug(postSlug($('#b_slug').value||title),editingPost&&editingPost.id),
@@ -2022,10 +2242,18 @@ async function savePost(status){
       author_name:$('#b_author').value.trim()||'Naincy Dhull',
       tags:readTags(),
       faqs:faqs,
+      focus_keyword:$('#b_keyword').value.trim()||null,
+      experience_notes:notes,
+      target_reader:$('#b_reader').value.trim()||null,
+      language:$('#b_lang').value||'English',
+      noindex:$('#b_noindex').checked,
+      facts_checked:$('#b_factsChecked').checked,
+      facts_to_check:postFacts,
+      scheduled_at:status==='scheduled'&&sched?new Date(sched).toISOString():null,
       meta_title:$('#b_metaTitle').value.trim()||null,
       meta_description:$('#b_metaDesc').value.trim()||null,
-      status:status==='draft'?'draft':'published',
-      published_at:dateVal?new Date(dateVal+'T09:00:00').toISOString():new Date().toISOString(),
+      status:status==='draft'?'draft':status==='scheduled'?'scheduled':'published',
+      published_at:status==='scheduled'?(sched?new Date(sched).toISOString():new Date().toISOString()):(dateVal?new Date(dateVal+'T09:00:00').toISOString():new Date().toISOString()),
       updated_at:new Date().toISOString()
     };
     var r=editingPost?await sb.from('posts').update(payload).eq('id',editingPost.id).select():await sb.from('posts').insert(payload).select();
@@ -2037,7 +2265,7 @@ async function savePost(status){
       if(at>=0)posts[at]=saved;else posts.unshift(saved);
     }else posts.unshift(saved);
     $('#postEditor').close();renderPosts();
-    toast(payload.status==='draft'?'Draft saved — website par nahi dikhega':'Post published — /blog par dikh jayega');
+    toast(payload.status==='draft'?'Draft saved — website par nahi dikhega':payload.status==='scheduled'?'Scheduled — time par apne aap publish hoga':'Post published — /blog par dikh jayega');
     loadPosts();
   }catch(ex){err.textContent=nice(ex)}
   btn.disabled=false;btn.textContent=oldLabel;
@@ -2065,7 +2293,27 @@ $('#b_title').addEventListener('input',function(){
   updateSlugPrev();
 });
 $('#b_slug').addEventListener('input',function(){slugTouched=true;updateSlugPrev()});
-$('#b_status').addEventListener('change',syncStatusBtn);
+$('#b_status').addEventListener('change',function(){syncStatusBtn();renderChecklist()});
+$('#b_factAdd').addEventListener('click',function(){
+  var inp=$('#b_factNew'),v=inp.value.trim();
+  if(!v)return;
+  postFacts.push({fact:v,checked:false});
+  inp.value='';
+  renderFacts();renderChecklist();
+});
+$('#b_factNew').addEventListener('keydown',function(e){
+  if(e.key==='Enter'){e.preventDefault();$('#b_factAdd').click()}
+});
+$('#checkBlogBtn').addEventListener('click',function(){renderChecklist();toast('Checklist update ho gayi')});
+$('#postForm').addEventListener('input',function(){renderChecklist()});
+$('#postForm').addEventListener('change',function(){renderChecklist()});
+$('#postForm').addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('[data-regen]'):null;
+  if(!b)return;
+  e.preventDefault();
+  if(typeof regenField==='function')regenField(b.getAttribute('data-regen'));
+});
+$('#b_factsChecked').addEventListener('change',renderChecklist);
 $('#b_faqAdd').addEventListener('click',function(){
   postFaqs.push({q:'',a:''});
   renderFaqEditor();
@@ -2120,10 +2368,316 @@ $('#postPreviewBtn').addEventListener('click',previewPost);
 $('#postDraftBtn').addEventListener('click',function(){savePost('draft')});
 $('#postForm').addEventListener('submit',function(e){
   e.preventDefault();
-  savePost($('#b_status').value==='draft'?'draft':'published');
+  savePost($('#b_status').value==='draft'?'draft':$('#b_status').value==='scheduled'?'scheduled':'published');
 });
 var updMt=bindCount('#b_metaTitle','#b_mtCount',60);
 var updMd=bindCount('#b_metaDesc','#b_mdCount',160);
+
+/* =========================================================
+   BLOG AGENT — Groq se outline -> full draft (hamesha Draft me save)
+======================================================= */
+var AG={
+  key:localStorage.getItem('naincyGroqKey')||'',
+  model:localStorage.getItem('naincyGroqModel')||'llama-3.3-70b-versatile',
+  titles:[]
+};
+function agStatus(m){var el=$('#ag_progress');if(el)el.textContent=m||''}
+function agErr(m){var el=$('#agentErr');if(el)el.textContent=m||''}
+function agMsg(e){return e&&e.message?e.message:nice(e)}
+function agLoadSettings(){
+  var k=$('#ag_key'),m=$('#ag_model');if(!k)return;
+  k.value=AG.key;m.value=AG.model;
+  var st=$('#ag_keyStatus');
+  if(st)st.textContent=AG.key?'\u2713 Key is browser me saved (repo me kabhi nahi)':'Key save karein — console.groq.com \u2192 API Keys se free key lein';
+}
+var AG_RULES='Rules (strict, follow every one):\n'+
+'1. Never invent facts: no fake numbers, studies, quotes, prices, dates or client results.\n'+
+'2. Put EVERY number, date, measurement or proper name you use into facts_to_check as separate short items.\n'+
+'3. Stay on topic; no unrelated examples or analogies.\n'+
+'4. Use Indian units: metres, kg, rupees (\u20b9).\n'+
+'5. Use the writer Experience Notes verbatim in at least 2 places of the blog. Never invent experiences.\n'+
+'6. Write for the reader. Never address the writer inside the blog.\n'+
+'7. Lengths: content 800-1500 words; title 40-65 chars; meta_title max 60 chars; meta_description 140-160 chars; excerpt max 200 chars; slug 3-6 lowercase words with hyphens (drop stopwords a/the/of/to/in); 3-6 tags each 1-3 lowercase words; faqs 3-5 with 2-4 line answers; image_alt one short sentence 5-15 words.\n'+
+'8. Focus keyword must appear in: title, slug, first 2-3 lines, at least one H2, and meta_description once. Do not stuff it elsewhere.\n'+
+'9. Internal links: ONLY from the list of existing posts given to you; 2-3 links using href="/blog/<slug>". Never invent links.\n'+
+'10. No clickbait, no false promises (e.g. "become a pro in 2 days").\n'+
+'11. Structure: content HTML must contain NO h1 (the title is the only h1). Main sections are h2 (5-8 of them), h3 only inside an h2. Short paragraphs of 2-4 lines; use ul/li where helpful.\n'+
+'12. Content HTML allows only: p, h2, h3, ul, ol, li, strong, em, u, blockquote, a[href], br. No styles, scripts, images or classes inside content.\n'+
+'13. One language only — follow the requested language for the ENTIRE blog.\n'+
+'14. Output strict JSON only, no markdown fences, no commentary.';
+function agNeedKey(){
+  if(AG.key)return true;
+  agErr('Pehle \u2699 AI Settings me Groq API key save karein.');
+  var d=$('#ag_settings');if(d)d.open=true;
+  var k=$('#ag_key');if(k)k.focus();
+  return false;
+}
+async function agentCall(messages,wantJson){
+  if(!AG.key)throw new Error('Groq API key save karein (\u2699 AI Settings).');
+  var body={model:AG.model,messages:messages,temperature:0.7};
+  if(wantJson)body.response_format={type:'json_object'};
+  var r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+AG.key},
+    body:JSON.stringify(body)
+  });
+  var data=null;try{data=await r.json()}catch(e){}
+  if(!r.ok){
+    var m=(data&&data.error&&data.error.message)||('HTTP '+r.status);
+    if(r.status===401)m='API key galat ya expire \u2014 dobara save karein.';
+    else if(r.status===429)m='Rate limit \u2014 1 minute baad try karein.';
+    else if(r.status===404)m='Model nahi mila ("'+AG.model+'\") \u2014 AI Settings me model badlein.';
+    else if(r.status===400&&/json/i.test(m))m='AI ne valid JSON nahi bheja \u2014 dobara try karein.';
+    throw new Error(m);
+  }
+  var txt=data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content;
+  if(!txt)throw new Error('AI se empty response \u2014 dobara try karein.');
+  return wantJson?aiJson(txt):txt;
+}
+function aiJson(t){
+  t=String(t).trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
+  try{return JSON.parse(t)}catch(e){}
+  var a=t.indexOf('{'),b=t.lastIndexOf('}');
+  if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e2){}}
+  throw new Error('AI ka JSON samajh nahi aaya \u2014 dobara try karein.');
+}
+function agInputs(){
+  return {
+    keyword:$('#ag_keyword').value.trim(),
+    notes:$('#ag_notes').value.split('\n').map(function(s){return s.trim()}).filter(Boolean),
+    reader:$('#ag_reader').value.trim(),
+    language:$('#ag_lang').value,
+    category:$('#ag_cat').value
+  };
+}
+function agPublishedPosts(){
+  return posts.filter(function(p){return p.status==='published'}).slice(0,8)
+    .map(function(p){return {title:p.title,slug:p.slug}});
+}
+function renderAgTitles(){
+  var box=$('#ag_titles');if(!box)return;
+  box.replaceChildren();
+  AG.titles.forEach(function(t,i){
+    var l=el('label','ag-title');
+    var r=document.createElement('input');
+    r.type='radio';r.name='agTitle';r.value=t;if(i===0)r.checked=true;
+    var sp=document.createElement('span');
+    var bad=t.length<40||t.length>65;
+    sp.textContent=t+'  ('+t.length+' chars'+(bad?', 40-65 chahiye':'')+')';
+    if(bad)sp.className='bad';
+    l.append(r,sp);
+    box.appendChild(l);
+  });
+}
+function outlineToText(outline){
+  return (outline||[]).map(function(sec){
+    var lines=['H2: '+(sec&&sec.h2?sec.h2:'')];
+    if(sec&&sec.h3)sec.h3.forEach(function(h){lines.push('H3: '+h)});
+    return lines.join('\n');
+  }).join('\n');
+}
+async function agentGenerateOutline(){
+  agErr('');
+  var inp=agInputs();
+  if(inp.keyword.split(/\s+/).filter(Boolean).length<2){agErr('Focus keyword 2\u20135 words ka likhein.');return}
+  if(inp.notes.length<3){agErr('Experience Notes kam se kam 3 points likhein (har line ek point).');return}
+  if(!inp.reader){agErr('Target reader likhein (1 line).');return}
+  if(!agNeedKey())return;
+  var btn=$('#ag_outlineBtn');btn.disabled=true;
+  agStatus('Outline ban raha hai\u2026 (10\u201330 sec)');
+  try{
+    var sys='You are the Blog Agent for Naincy Dhull (Digital Marketer & Web Developer, Kaithal, Haryana). His portfolio blog.\n'+AG_RULES+
+      '\nFor THIS step return JSON: {"title_options":[three strings, each 40-65 chars, each containing the focus keyword],"outline":[{"h2":"...","h3":["..."]}],"suggested_slug":"..."}\n'+
+      'Outline: 5-8 H2 entries, h3 only where useful. suggested_slug: 3-6 lowercase words, hyphens only, contains focus keyword, no stopwords.';
+    var user='Focus keyword: '+inp.keyword+
+      '\nTarget reader: '+inp.reader+
+      '\nLanguage (entire blog): '+inp.language+
+      '\nCategory: '+inp.category+
+      '\nExperience notes (must be used later, must stay true):\n- '+inp.notes.join('\n- ')+
+      '\n\nExisting published posts (ONLY these may be linked later):\n'+JSON.stringify(agPublishedPosts());
+    var data=await agentCall([{role:'system',content:sys},{role:'user',content:user}],true);
+    if(!data.title_options||!data.title_options.length)throw new Error('AI se titles nahi mile \u2014 dobara try karein.');
+    AG.titles=data.title_options.slice(0,3).map(function(t){return String(t)});
+    renderAgTitles();
+    $('#ag_outline').value=outlineToText(data.outline);
+    $('#ag_outlineBox').hidden=false;
+    agStatus('Outline ready \u2713 \u2014 title chunein, outline edit karein, phir \u201cApprove \u2192 Full blog likho\u201d dabayein.');
+  }catch(e){agErr(agMsg(e))}
+  btn.disabled=false;
+}
+function applyAgentDraft(data,inp,chosenTitle){
+  var content=sanitizePostHTML(data.content_html||'');
+  if(!content)throw new Error('AI se content nahi mila \u2014 dobara try karein.');
+  openPostEditor(null);
+  $('#b_title').value=chosenTitle;
+  $('#b_slug').value=postSlug(data.slug||chosenTitle);
+  slugTouched=true;
+  $('#rte').innerHTML=content;
+  $('#b_content').value=content;
+  $('#b_category').value=inp.category;
+  $('#b_lang').value=inp.language;
+  $('#b_keyword').value=inp.keyword;
+  $('#b_reader').value=inp.reader;
+  $('#b_notes').value=inp.notes.join('\n');
+  $('#b_excerpt').value=String(data.excerpt||'').slice(0,200);
+  $('#b_metaTitle').value=String(data.meta_title||'').slice(0,60);
+  $('#b_metaDesc').value=String(data.meta_description||'').slice(0,160);
+  $('#b_tags').value=(data.tags||[]).join(', ');
+  $('#b_imageAlt').value=String(data.image_alt||'').slice(0,140);
+  postFaqs=normalizeFaqList(data.faqs||[]);
+  postFacts=normalizeFacts(data.facts_to_check||[]);
+  $('#b_status').value='draft';
+  $('#b_factsChecked').checked=false;
+  fillCatDatalist();
+  renderFaqEditor();
+  renderFacts();
+  syncStatusBtn();
+  updateSlugPrev();
+  if(typeof updMt==='function')updMt();
+  if(typeof updMd==='function')updMd();
+  renderChecklist();
+  $('#agentDialog').close();
+  var words=stripTagsLike(content).split(/\s+/).filter(Boolean).length;
+  if(words<800)toast('AI draft ready \u2014 par sirf '+words+' words (800+ chahiye). Content thoda badha lein.',true);
+  else toast('AI draft ready ('+words+' words) \u2014 facts check karke Publish karein.');
+}
+async function agentWriteFull(){
+  agErr('');
+  var checked=document.querySelector('input[name=agTitle]:checked');
+  if(!checked){agErr('Title option chunein.');return}
+  var outline=$('#ag_outline').value.trim();
+  if(!outline){agErr('Outline khaali hai \u2014 pehle Generate Outline.');return}
+  if(!agNeedKey())return;
+  var btn=$('#ag_approveBtn'),btn2=$('#ag_writeBtn');
+  btn.disabled=true;btn2.disabled=true;
+  agStatus('Full blog likha ja raha hai\u2026 (20\u201360 sec)');
+  try{
+    var inp=agInputs();
+    var sys='You are the Blog Agent for Naincy Dhull (Digital Marketer & Web Developer, Kaithal, Haryana).\n'+AG_RULES+
+      '\nFor THIS step return JSON: {"content_html":"...","meta_title":"...","meta_description":"...","excerpt":"...","slug":"...","tags":["..."],"image_alt":"...","faqs":[{"q":"...","a":"..."}],"facts_to_check":[{"fact":"..."}]}\n'+
+      'Write the FULL blog now following the approved outline exactly. content_html = the blog body only (no h1, no title repeated as h1).';
+    var user='Focus keyword: '+inp.keyword+
+      '\nChosen title (use as the blog title, do not change): '+checked.value+
+      '\nTarget reader: '+inp.reader+
+      '\nLanguage (entire blog): '+inp.language+
+      '\nCategory: '+inp.category+
+      '\nExperience notes (use verbatim in at least 2 places):\n- '+inp.notes.join('\n- ')+
+      '\n\nApproved outline:\n'+outline+
+      '\n\nExisting published posts (ONLY these may be linked):\n'+JSON.stringify(agPublishedPosts());
+    var data=await agentCall([{role:'system',content:sys},{role:'user',content:user}],true);
+    applyAgentDraft(data,inp,checked.value);
+  }catch(e){agErr(agMsg(e))}
+  btn.disabled=false;btn2.disabled=false;
+}
+function seoSystem(){
+  return 'You are the Blog Agent for Naincy Dhull.\n'+AG_RULES+
+    '\nReturn JSON only with the keys asked.';
+}
+function seoUser(extra){
+  var content=sanitizePostHTML($('#rte').innerHTML);
+  return 'Focus keyword: '+($('#b_keyword').value.trim()||'(none)')+
+    '\nTitle: '+$('#b_title').value.trim()+
+    '\nCategory: '+($('#b_category').value.trim()||'-')+
+    '\nLanguage: '+$('#b_lang').value+
+    '\nCurrent meta title: '+$('#b_metaTitle').value.trim()+
+    '\nCurrent meta description: '+$('#b_metaDesc').value.trim()+
+    '\nCurrent tags: '+$('#b_tags').value.trim()+
+    '\nBlog content HTML:\n'+content+
+    (extra?('\n'+extra):'')+
+    '\n\nExisting published posts (ONLY these may be linked):\n'+JSON.stringify(agPublishedPosts());
+}
+function mergeFacts(list){
+  var seen={};
+  postFacts.forEach(function(f){seen[f.fact.toLowerCase()]=1});
+  (list||[]).forEach(function(f){
+    var t=String((f&&f.fact)||'').trim();
+    if(!t||seen[t.toLowerCase()])return;
+    seen[t.toLowerCase()]=1;
+    postFacts.push({fact:t,checked:false});
+  });
+}
+async function fillSeoFields(){
+  var content=sanitizePostHTML($('#rte').innerHTML);
+  if(!content){toast('Pehle content likhein, phir \u2728 AI SEO dabayein.',true);return}
+  if(!agNeedKey()){openAgentDialog();return}
+  var btn=$('#postSeoBtn');btn.disabled=true;
+  var old=btn.textContent;btn.textContent='SEO ban raha hai\u2026';
+  try{
+    var data=await agentCall([
+      {role:'system',content:seoSystem()},
+      {role:'user',content:seoUser('Fill SEO fields for this blog. Return JSON: {"meta_title":"...","meta_description":"...","excerpt":"...","slug":"...","tags":["..."],"image_alt":"...","faqs":[{"q":"","a":""}],"facts_to_check":[{"fact":""}]}')}
+    ],true);
+    if(data.meta_title)$('#b_metaTitle').value=String(data.meta_title).slice(0,60);
+    if(data.meta_description)$('#b_metaDesc').value=String(data.meta_description).slice(0,160);
+    if(data.excerpt)$('#b_excerpt').value=String(data.excerpt).slice(0,200);
+    if(data.slug&&!slugTouched){$('#b_slug').value=postSlug(data.slug);updateSlugPrev()}
+    if(data.tags&&data.tags.length)$('#b_tags').value=data.tags.join(', ');
+    if(data.image_alt)$('#b_imageAlt').value=String(data.image_alt).slice(0,140);
+    if(data.faqs&&data.faqs.length){postFaqs=normalizeFaqList(data.faqs);renderFaqEditor()}
+    mergeFacts(data.facts_to_check);
+    renderFacts();
+    if(typeof updMt==='function')updMt();
+    if(typeof updMd==='function')updMd();
+    renderChecklist();
+    toast('SEO fields bhar gaye \u2014 counter aur checklist check karein.');
+  }catch(e){toast(agMsg(e),true)}
+  btn.disabled=false;btn.textContent=old;
+}
+async function regenField(kind){
+  if(!agNeedKey()){openAgentDialog();return}
+  var content=sanitizePostHTML($('#rte').innerHTML);
+  if(!content&&kind!=='title'&&kind!=='slug'){toast('Pehle content likhein.',true);return}
+  var map={title:'blog title (40-65 chars, must contain focus keyword, no clickbait)',
+    slug:'slug (3-6 lowercase words, hyphens only, contains focus keyword, no stopwords)',
+    meta_title:'meta_title (max 60 chars, keyword near start, format "Title | Naincy Dhull")',
+    meta_description:'meta_description (140-160 chars, keyword once, says what reader gets)',
+    excerpt:'excerpt (max 200 chars, 1-2 lines for the blog card)',
+    tags:'tags (array of 3-6 tags, each 1-3 lowercase words)',
+    image_alt:'image_alt (one short sentence 5-15 words describing the cover image)',
+    faqs:'faqs (array of 3-5 objects {q,a}; answers 2-4 lines, real questions people ask)'};
+  var ask=map[kind];if(!ask){toast('Unknown field',true);return}
+  var btn=document.querySelector('[data-regen="'+kind+'"]');
+  if(btn){btn.disabled=true}
+  try{
+    var data=await agentCall([
+      {role:'system',content:seoSystem()},
+      {role:'user',content:seoUser('Regenerate ONLY this field: '+ask+'. Return JSON with exactly one key "'+kind+'". For faqs use {"faqs":[...]}; for tags {"tags":[...]}; for slug {"slug":"..."}; else {"'+kind+'":"..."}.')}
+    ],true);
+    if(kind==='faqs'){postFaqs=normalizeFaqList(data.faqs||[]);renderFaqEditor()}
+    else if(kind==='tags'){if(data.tags&&data.tags.length)$('#b_tags').value=data.tags.join(', ')}
+    else if(kind==='slug'){$('#b_slug').value=postSlug(data.slug||'');slugTouched=true;updateSlugPrev()}
+    else if(data[kind]!=null){
+      var max=kind==='meta_title'?60:kind==='meta_description'?160:kind==='excerpt'?200:kind==='image_alt'?140:140;
+      var sel=kind==='meta_title'?'#b_metaTitle':kind==='meta_description'?'#b_metaDesc':kind==='excerpt'?'#b_excerpt':kind==='image_alt'?'#b_imageAlt':'#b_title';
+      $(sel).value=String(data[kind]).slice(0,max);
+    }
+    if(kind==='meta_title'&&typeof updMt==='function')updMt();
+    if(kind==='meta_description'&&typeof updMd==='function')updMd();
+    renderChecklist();
+    toast('Field regenerate ho gaya.');
+  }catch(e){toast(agMsg(e),true)}
+  if(btn)btn.disabled=false;
+}
+function openAgentDialog(){
+  agLoadSettings();agErr('');agStatus('');
+  $('#agentDialog').showModal();
+}
+$('#agentOpenBtn').addEventListener('click',openAgentDialog);
+$('#ag_keySave').addEventListener('click',function(){
+  AG.key=$('#ag_key').value.trim();
+  AG.model=$('#ag_model').value.trim()||'llama-3.3-70b-versatile';
+  try{
+    localStorage.setItem('naincyGroqKey',AG.key);
+    localStorage.setItem('naincyGroqModel',AG.model);
+  }catch(e){}
+  agLoadSettings();
+  toast(AG.key?'Groq key saved (sirf is browser me)':'Key hata di gayi');
+});
+$('#ag_outlineBtn').addEventListener('click',agentGenerateOutline);
+$('#ag_approveBtn').addEventListener('click',agentWriteFull);
+$('#ag_writeBtn').addEventListener('click',agentWriteFull);
+$('#postSeoBtn').addEventListener('click',fillSeoFields);
+agLoadSettings();
 
 /* =========================================================
    Import EVERYTHING that is written in index.html
