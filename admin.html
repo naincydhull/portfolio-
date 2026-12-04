@@ -723,7 +723,7 @@ dialog h2{font-size:26px}
 <label style="margin-top:10px">API key <span class="hint">sirf is browser ki localStorage me save hoti hai — code/repo me kabhi nahi. Free key: console.groq.com → API Keys</span>
 <input id="ag_key" type="password" autocomplete="off" placeholder="gsk_…"></label>
 <div class="two">
-<label>Model<input id="ag_model" placeholder="llama-3.3-70b-versatile"></label>
+<label>Model<input id="ag_model" placeholder="openai/gpt-oss-120b"></label>
 <button type="button" class="ghost small" id="ag_keySave" style="align-self:end;margin-bottom:6px">Save key</button>
 </div>
 <p class="hint" id="ag_keyStatus"></p>
@@ -2378,7 +2378,7 @@ var updMd=bindCount('#b_metaDesc','#b_mdCount',160);
 ======================================================= */
 var AG={
   key:localStorage.getItem('naincyGroqKey')||'',
-  model:localStorage.getItem('naincyGroqModel')||'llama-3.3-70b-versatile',
+  model:localStorage.getItem('naincyGroqModel')||'openai/gpt-oss-120b',
   titles:[]
 };
 function agStatus(m){var el=$('#ag_progress');if(el)el.textContent=m||''}
@@ -2414,7 +2414,7 @@ function agNeedKey(){
 }
 async function agentCall(messages,wantJson){
   if(!AG.key)throw new Error('Groq API key save karein (\u2699 AI Settings).');
-  var body={model:AG.model,messages:messages,temperature:0.7};
+  var body={model:AG.model,messages:messages,temperature:0.7,max_tokens:12000};
   if(wantJson)body.response_format={type:'json_object'};
   var r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
     method:'POST',
@@ -2665,7 +2665,7 @@ function openAgentDialog(){
 $('#agentOpenBtn').addEventListener('click',openAgentDialog);
 $('#ag_keySave').addEventListener('click',function(){
   AG.key=$('#ag_key').value.trim();
-  AG.model=$('#ag_model').value.trim()||'llama-3.3-70b-versatile';
+  AG.model=$('#ag_model').value.trim()||'openai/gpt-oss-120b';
   try{
     localStorage.setItem('naincyGroqKey',AG.key);
     localStorage.setItem('naincyGroqModel',AG.model);
