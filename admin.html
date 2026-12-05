@@ -252,6 +252,16 @@ dialog h2{font-size:26px}
 #agentPanel .fieldset{margin-top:12px}
 #agentPanel[hidden]{display:none}
 .regen{padding:2px 7px;font-size:12px;line-height:1.4;vertical-align:middle}
+.ai-busy:before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;animation:ai-spin .7s linear infinite}
+@keyframes ai-spin{to{transform:rotate(360deg)}}
+.outline-section{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:8px 0;padding:10px;background:#fff;border:1px solid var(--line);border-radius:8px}
+.outline-section input{min-width:0}
+.outline-section .outline-sub{grid-column:1/-1}
+.outline-faq{display:flex;gap:8px;margin:6px 0}
+.outline-faq input{min-width:0}
+#seoReview ul{padding-left:20px;margin:8px 0}
+#seoReview li{margin:4px 0;overflow-wrap:anywhere}
+@media(max-width:700px){#postEditor form{padding:14px 12px 28px}.actions{gap:7px}.actions button{flex:1 1 auto;padding:9px 12px}.outline-section{grid-template-columns:minmax(0,1fr) auto}}
 </style>
 </head>
 <body>
@@ -619,10 +629,10 @@ dialog h2{font-size:26px}
 
 <details class="fieldset" id="ag_settings">
 <summary>⚙ AI Settings (Groq — free tier)</summary>
-<label style="margin-top:10px">API key <span class="hint">sirf is browser ki localStorage me save hoti hai — code/repo me kabhi nahi. Free key: console.groq.com → API Keys</span>
+<label style="margin-top:10px">Optional Groq API key <span class="hint"><b>Warning:</b> localStorage key is browser me saved hai aur is browser ke scripts/extensions ise padh sakte hain. Vercel par safer option: Environment Variables me <code>GROQ_API_KEY</code> set karein. Free key: console.groq.com → API Keys</span>
 <input id="ag_key" type="password" autocomplete="off" placeholder="gsk_…"></label>
 <div class="two">
-<label>Model<input id="ag_model" placeholder="openai/gpt-oss-120b"></label>
+<label>Model<input id="ag_model" list="ag_models" placeholder="openai/gpt-oss-120b"><datalist id="ag_models"><option value="openai/gpt-oss-120b"><option value="llama-3.3-70b-versatile"></datalist></label>
 <button type="button" class="ghost small" id="ag_keySave" style="align-self:end;margin-bottom:6px">Save key</button>
 </div>
 <p class="hint" id="ag_keyStatus"></p>
@@ -637,10 +647,13 @@ dialog h2{font-size:26px}
 <div id="ag_outlineBox" hidden style="margin-top:10px">
 <div class="flabel">Title options <span class="hint">ek chunein — 40–65 characters, focus keyword ke saath</span></div>
 <div id="ag_titles" style="margin:8px 0 14px"></div>
-<div class="flabel">Outline <span class="hint">H2:/H3: lines — edit karke approve karein</span></div>
-<textarea id="ag_outline" rows="8" spellcheck="false" placeholder="H2: Main section&#13;H3: Sub point"></textarea>
+<div class="flabel">Outline <span class="hint">H2/H3 edit ya remove karein; 6–8 H2 sections rakhein</span></div>
+<div id="ag_outlineSections"></div>
+<button type="button" class="ghost small" id="ag_addSection">+ Add H2 section</button>
+<div class="flabel" style="margin-top:12px">FAQ questions <span class="hint">3–5 questions — edit ya remove karein</span></div>
+<div id="ag_outlineFaqs"></div>
 <div class="actions" style="margin-top:10px">
-<button type="button" id="ag_approveBtn">✓ Approve → Full blog likho</button>
+<button type="button" class="ghost" id="ag_approveBtn">✓ Approve outline</button>
 </div>
 </div>
 
@@ -692,10 +705,10 @@ dialog h2{font-size:26px}
 
 <div class="two">
 <label>Tags <button type="button" class="ghost small regen" data-regen="tags" title="AI se tags regenerate">↻</button><span class="hint">comma se alag, 3–6</span><input id="b_tags" maxlength="200" placeholder="portfolio, html, career"></label>
-<label>Status<select id="b_status"><option value="published">Published</option><option value="draft">Draft</option><option value="scheduled">Scheduled</option></select></label>
+<label>Status<select id="b_status"><option value="draft">Draft</option><option value="published">Published</option><option value="scheduled">Scheduled</option></select></label>
 </div>
 <div class="two">
-<label>Publish date<input id="b_date" type="date"></label>
+<label>Publish date <span class="hint">dd-mm-yyyy</span><input id="b_date" type="text" inputmode="numeric" placeholder="dd-mm-yyyy" maxlength="10"></label>
 <label id="b_schedWrap" hidden>Schedule date & time <span class="hint">is time par apne aap publish</span><input id="b_scheduledAt" type="datetime-local"></label>
 <label>Language<select id="b_lang"><option>English</option><option>Hindi</option><option>Hinglish</option></select></label>
 </div>
@@ -739,12 +752,22 @@ dialog h2{font-size:26px}
 </div>
 
 <div class="err" id="postEditorErr" role="alert"></div>
+<div id="seoReview" class="fieldset" hidden aria-live="polite">
+<h3 id="seoReviewTitle">AI SEO suggestions</h3>
+<ul id="seoDiffList"></ul>
+<div class="actions">
+<button type="button" class="ghost small" id="seoDiscardBtn">Cancel</button>
+<button type="button" class="ghost small" id="seoUndoBtn" hidden>Undo changes</button>
+<button type="button" class="small" id="seoApplyBtn">Apply changes</button>
+</div>
+</div>
+<p class="hint" id="postAutosaveStatus" aria-live="polite"></p>
 <div class="actions">
 <button type="button" class="ghost" id="postCancelBtn">Cancel</button>
 <button type="button" class="ghost" id="postPreviewBtn">Preview</button>
 <button type="button" class="ghost" id="postSeoBtn" title="Current content par AI se SEO fields bharwao">✨ AI SEO</button>
 <button type="button" class="ghost" id="postDraftBtn">Save draft</button>
-<button type="submit" id="postSaveBtn">Publish</button>
+<button type="submit" id="postSaveBtn" disabled>Publish</button>
 </div>
 </form>
 </dialog>
@@ -1822,7 +1845,22 @@ function uniqueSlug(slug,id){
 function fmtDate(v){
   if(!v)return '';
   var d=new Date(v);
-  return isNaN(d.getTime())?'':d.toISOString().slice(0,10);
+  if(isNaN(d.getTime()))return '';
+  var pad=function(n){return (n<10?'0':'')+n};
+  return pad(d.getUTCDate())+'-'+pad(d.getUTCMonth()+1)+'-'+d.getUTCFullYear();
+}
+function dateToISO(value){
+  var v=String(value||'').trim(),m=v.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  if(m){
+    var d=new Date(Number(m[3]),Number(m[2])-1,Number(m[1]),9,0,0);
+    if(d.getFullYear()!==Number(m[3])||d.getMonth()!==Number(m[2])-1||d.getDate()!==Number(m[1]))return '';
+    return d.toISOString();
+  }
+  if(/^\d{4}-\d{2}-\d{2}$/.test(v)){
+    var old=new Date(v+'T09:00:00');
+    return isNaN(old.getTime())?'':old.toISOString();
+  }
+  return '';
 }
 function escHtml(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 /* ---- sanitizer: content save aur preview se pehle (XSS-safe) ---- */
@@ -1950,7 +1988,7 @@ function renderPosts(){
     var tdDate=el('td');tdDate.textContent=fmtDate(p.published_at)||'—';
     var acts=el('td','acts'),eb=el('button','ghost small','Edit'),tb=el('button','ghost small',p.status==='published'?'Unpublish':'Publish'),db=el('button','danger small','Delete');
     eb.addEventListener('click',function(){openPostEditor(p)});
-    tb.addEventListener('click',function(){togglePost(p)});
+    tb.addEventListener('click',function(){if(p.status==='published')togglePost(p);else openPostEditor(p)});
     db.addEventListener('click',function(){removePost(p)});
     acts.append(eb,tb,db);
     tr.append(th,meta,tdStatus,tdDate,acts);tbody.appendChild(tr);
@@ -2005,18 +2043,25 @@ function checklistItems(){
       metaT=$('#b_metaTitle').value.trim(),
       metaD=$('#b_metaDesc').value.trim(),
       content=sanitizePostHTML($('#rte').innerHTML),
-      text=stripTagsLike(content).toLowerCase(),
-      h2s=(content.match(/<h2[^>]*>([\s\S]*?)<\/h2>/gi)||[]).join(' ').toLowerCase(),
+      parsed=new DOMParser().parseFromString('<div>'+content+'</div>','text/html'),
+      root=parsed.body.firstElementChild,
+      h2s=root?Array.prototype.map.call(root.querySelectorAll('h2'),function(h){return h.textContent}).join(' ').toLowerCase():'',
       words=stripTagsLike(content).split(/\s+/).filter(Boolean).length,
       notes=($('#b_notes').value||'').split('\n').map(function(s){return s.trim()}).filter(Boolean),
       tags=readTags(),faqs=readFaqs(),
-      internal=(content.match(/href=["']\/blog\//g)||[]).length,
-      hasCover=!!postCover,alt=$('#b_imageAlt').value.trim();
-  function inTitle(){return !kw||title.toLowerCase().indexOf(kw)>=0}
-  function inSlug(){return !kw||slug.indexOf(kw.replace(/\s+/g,'-'))>=0}
-  function inIntro(){return !kw||text.slice(0,400).indexOf(kw)>=0}
-  function inH2(){return !kw||h2s.indexOf(kw)>=0}
-  function inMetaD(){return !kw||metaD.toLowerCase().indexOf(kw)>=0}
+      internal=root?root.querySelectorAll('a[href^="/blog/"]').length:0,
+      hasCover=/^(https?:\/\/|\/|images\/)/i.test(postCover),
+      alt=$('#b_imageAlt').value.trim(),
+      firstBlock=root&&root.querySelector('p')?root.querySelector('p').textContent:(root?root.textContent:''),
+      firstThreeSentences=(firstBlock.match(/[^.!?]+[.!?]?/g)||[]).slice(0,3).join(' ').toLowerCase(),
+      keywordSlug=postSlug(kw),
+      slugWords=slug?slug.split('-').length:0,
+      bodyH1=root?root.querySelectorAll('h1').length:0;
+  function inTitle(){return !!kw&&title.toLowerCase().indexOf(kw)>=0}
+  function inSlug(){return !!kw&&slug.indexOf(keywordSlug)>=0}
+  function inIntro(){return !!kw&&firstThreeSentences.indexOf(kw)>=0}
+  function inH2(){return !!kw&&h2s.indexOf(kw)>=0}
+  function inMetaD(){return !!kw&&metaD.toLowerCase().indexOf(kw)>=0}
   var unique=!posts.some(function(p){return p.slug===slug&&(!editingPost||p.id!==editingPost.id)});
   var allFacts=postFacts.every(function(f){return f.checked});
   return [
@@ -2028,21 +2073,24 @@ function checklistItems(){
     {ok:title.length>=40&&title.length<=65,t:'Title 40–65 characters ('+title.length+')'},
     {ok:metaT.length>0&&metaT.length<=60,t:'Meta title ≤60 ('+metaT.length+')'},
     {ok:metaD.length>=140&&metaD.length<=160,t:'Meta description 140–160 ('+metaD.length+')'},
-    {ok:/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)&&slug.length>0&&unique,t:'Slug chhota, lowercase, unique ('+(slug||'—')+')'},
+    {ok:/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)&&slugWords>=3&&slugWords<=6&&slug.length<=60&&unique,t:'Slug short, lowercase, unique ('+(slug||'—')+')'},
     {ok:words>=800,t:'Blog ≥800 words ('+words+')'},
-    {ok:(content.indexOf('<h1')<0),t:'Content me sirf ek H1 (title) hai'},
+    {ok:!!title&&bodyH1===0,t:'Preview me exactly ek H1 hai (title; body H1 '+bodyH1+')'},
     {ok:hasCover&&alt.length>0,t:'Cover image + alt text dono hain'},
-    {ok:internal>=2&&internal<=5,t:'2–3 internal links ('+internal+')'},
+    {ok:internal>=2&&internal<=3,t:'2–3 internal links ('+internal+')'},
     {ok:faqs.length>=3&&faqs.length<=5,t:'3–5 FAQs ('+faqs.length+')'},
     {ok:notes.length>=3&&notes.length<=5,t:'Experience notes 3–5 points ('+notes.length+')'},
     {ok:tags.length>=3&&tags.length<=6,t:'3–6 tags ('+tags.length+')'},
-    {ok:allFacts&&postFacts.length>0,t:'Saare Facts to Check tick hain ('+postFacts.length+')'},
+    {ok:allFacts,t:'Saare Facts to Check tick hain ('+postFacts.filter(function(f){return f.checked}).length+'/'+postFacts.length+')'},
     {ok:$('#b_factsChecked').checked,t:'Facts Checked box ticked hai'},
     {ok:$('#b_readTick').checked,t:'Poora blog ek baar padh liya (manual)'},
     {ok:$('#b_imgTick').checked,t:'Image mera/free site ka hai (manual)'}
   ];
 }
-function stripTagsLike(s){return String(s==null?'':s).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}
+function stripTagsLike(s){
+  var doc=new DOMParser().parseFromString('<div>'+String(s==null?'':s)+'</div>','text/html');
+  return String(doc.body.textContent||'').replace(/\s+/g,' ').trim();
+}
 function renderChecklist(){
   var ul=$('#seoChecklist');if(!ul)return;
   ul.replaceChildren();
@@ -2054,6 +2102,9 @@ function renderChecklist(){
   });
   var sum=el('li',pass===items.length?'ok':'bad','Score: '+pass+'/'+items.length+' — '+(pass===items.length?'sab green ✓':'kuch points pending'));
   ul.appendChild(sum);
+  $('#postSaveBtn').disabled=$('#b_status').value!=='draft'&&pass!==20;
+  $('#postDraftBtn').disabled=false;
+  return {passed:pass,total:items.length,items:items};
 }
 function drawCover(){
   var box=$('#b_coverPrev');box.replaceChildren();
@@ -2117,6 +2168,9 @@ function updateSlugPrev(){
   var t=document.createElement('span');t.textContent='URL: ';
   var b=document.createElement('b');b.textContent='/blog/'+(s||'your-post');
   sp.append(t,b);
+  if(posts.some(function(p){return p.slug===s&&(!editingPost||p.id!==editingPost.id)})){
+    sp.appendChild(el('span','err',' — This slug is already used; choose another.'));
+  }
 }
 function syncStatusBtn(){
   var s=$('#b_status').value;
@@ -2124,13 +2178,87 @@ function syncStatusBtn(){
   $('#postDraftBtn').hidden=(s==='draft');
   var w=$('#b_schedWrap');if(w)w.hidden=(s!=='scheduled');
 }
-function openPostEditor(p){
+var BLOG_DRAFT_KEY='naincyBlogEditorDraft',blogAutosaveTimer=null;
+function blogEditorSnapshot(){
+  var fields={};
+  $$('#postForm input, #postForm textarea, #postForm select').forEach(function(field){
+    if(!field.id||field.id==='ag_key'||field.id==='ag_model'||field.type==='file'||field.type==='password'||field.type==='button'||field.type==='submit')return;
+    fields[field.id]=field.type==='checkbox'?field.checked:field.value;
+  });
+  return {
+    savedAt:Date.now(),editingPostId:editingPost&&editingPost.id||null,fields:fields,
+    content:sanitizePostHTML($('#rte').innerHTML),cover:postCover,
+    faqs:postFaqs,facts:postFacts,
+    agent:{keyword:$('#ag_keyword').value,notes:$('#ag_notes').value,reader:$('#ag_reader').value,
+      language:$('#ag_lang').value,category:$('#ag_cat').value,titles:AG.titles,
+      outline:AG.outline,faqQuestions:AG.faqQuestions,suggestedSlug:AG.suggestedSlug,
+      outlineApproved:AG.outlineApproved,selectedTitle:(document.querySelector('input[name=agTitle]:checked')||{}).value||''}
+  };
+}
+function saveBlogAutosave(){
+  if(!$('#postEditor').open)return;
+  try{
+    localStorage.setItem(BLOG_DRAFT_KEY,JSON.stringify(blogEditorSnapshot()));
+    $('#postAutosaveStatus').textContent='Form is browser me auto-saved hai (API key include nahi hoti).';
+  }catch(error){
+    $('#postAutosaveStatus').textContent='Auto-save unavailable — browser storage full/blocked hai; Save draft dabayein.';
+  }
+}
+function scheduleBlogAutosave(){
+  clearTimeout(blogAutosaveTimer);
+  blogAutosaveTimer=setTimeout(saveBlogAutosave,900);
+}
+function clearBlogAutosave(){
+  clearTimeout(blogAutosaveTimer);
+  try{localStorage.removeItem(BLOG_DRAFT_KEY)}catch(error){}
+  $('#postAutosaveStatus').textContent='';
+}
+function restoreBlogAutosave(){
+  var saved;
+  try{saved=JSON.parse(localStorage.getItem(BLOG_DRAFT_KEY)||'null')}catch(error){return false}
+  if(!saved||!saved.fields)return false;
+  Object.keys(saved.fields).forEach(function(id){
+    var field=document.getElementById(id);if(!field||id==='ag_key')return;
+    if(field.type==='checkbox')field.checked=!!saved.fields[id];
+    else field.value=String(saved.fields[id]||'');
+  });
+  $('#rte').innerHTML=sanitizePostHTML(saved.content||'');
+  $('#b_content').value=$('#rte').innerHTML;
+  postCover=/^(https?:\/\/|\/|images\/)/i.test(saved.cover||'')?saved.cover:'';
+  $('#b_coverUrlText').value=postCover;
+  postFaqs=normalizeFaqList(saved.faqs);postFacts=normalizeFacts(saved.facts);
+  var agent=saved.agent||{};
+  $('#ag_keyword').value=agent.keyword||'';$('#ag_notes').value=agent.notes||'';
+  $('#ag_reader').value=agent.reader||'';$('#ag_lang').value=agent.language||'English';
+  $('#ag_cat').value=agent.category||$('#ag_cat').value;
+  AG.titles=Array.isArray(agent.titles)?agent.titles.map(String):[];
+  AG.outline=Array.isArray(agent.outline)?agent.outline.map(function(section){
+    return {h2:String(section&&section.h2||''),h3:Array.isArray(section&&section.h3)?section.h3.map(String):[]};
+  }):[];
+  AG.faqQuestions=Array.isArray(agent.faqQuestions)?agent.faqQuestions.map(String):[];
+  AG.suggestedSlug=agent.suggestedSlug||'';AG.outlineApproved=!!agent.outlineApproved;
+  if(saved.editingPostId){
+    editingPost=posts.filter(function(post){return post.id===saved.editingPostId})[0]||null;
+  }
+  renderAgTitles();renderAgOutline();$('#ag_outlineBox').hidden=!AG.titles.length;
+  var selected=AG.titles.indexOf(agent.selectedTitle);
+  if(selected>=0){var radios=$$('input[name=agTitle]');if(radios[selected])radios[selected].checked=true}
+  AG.outlineApproved=AG.outlineApproved&&selected>=0&&AG.outline.length>=6&&AG.outline.length<=8&&AG.faqQuestions.length>=3&&AG.faqQuestions.length<=5&&AG.titles.length===5;
+  $('#ag_writeBtn').disabled=!AG.outlineApproved;
+  drawCover();renderFaqEditor();renderFacts();updateSlugPrev();syncStatusBtn();
+  updMt();updMd();
+  $('#postAutosaveStatus').textContent='Unsaved form restored from this browser.';
+  return true;
+}
+addEventListener('pagehide',saveBlogAutosave);
+function openPostEditor(p,skipRestore){
   editingPost=p||null;
   postCover=(p&&p.cover_url)||'';
   postFaqs=normalizeFaqList(p&&p.faqs);
   postFacts=normalizeFacts(p&&p.facts_to_check);
   slugTouched=!!(p&&p.slug);
   $('#postEditorErr').textContent='';
+  $('#postAutosaveStatus').textContent='';
   $('#postEditorTitle').textContent=p?'Edit post':'Add post';
   $('#b_title').value=p?p.title||'':'';
   $('#b_slug').value=p?p.slug||'':'';
@@ -2144,8 +2272,8 @@ function openPostEditor(p){
   $('#b_content').value=p?p.content||'':'';
   $('#rte').innerHTML=(p&&p.content)?sanitizePostHTML(p.content):'';
   $('#b_tags').value=p&&p.tags?p.tags.join(', '):'';
-  $('#b_status').value=p?String(p.status||'published'):'published';
-  if(!['draft','scheduled','published'].includes($('#b_status').value))$('#b_status').value='published';
+  $('#b_status').value=p?String(p.status||'draft'):'draft';
+  if(!['draft','scheduled','published'].includes($('#b_status').value))$('#b_status').value='draft';
   $('#b_date').value=p?fmtDate(p.published_at):fmtDate(new Date().toISOString());
   $('#b_scheduledAt').value=p&&p.scheduled_at?toLocalInput(p.scheduled_at):'';
   $('#b_factsChecked').checked=!!(p&&p.facts_checked);
@@ -2158,6 +2286,8 @@ function openPostEditor(p){
   $('#b_imageAlt').value=(p&&p.image_alt)||'';
   $('#b_coverFile').value='';
   $('#b_coverUrlText').value=(p&&p.cover_url)||'';
+  $('#seoReview').hidden=true;
+  pendingSeo=null;
   fillCatDatalist();
   renderFaqEditor();
   renderFacts();
@@ -2166,19 +2296,28 @@ function openPostEditor(p){
   syncStatusBtn();
   if(typeof updMt==='function')updMt();
   if(typeof updMd==='function')updMd();
+  var restored=!p&&!skipRestore&&restoreBlogAutosave();
+  if(restored){
+    $('#postEditorTitle').textContent=editingPost?'Recovered unsaved edit':'Recovered unsaved post';
+    fillCatDatalist();renderFaqEditor();renderFacts();drawCover();updateSlugPrev();syncStatusBtn();
+    if(typeof updMt==='function')updMt();
+    if(typeof updMd==='function')updMd();
+  }
   renderChecklist();
   var ap=$('#agentPanel');
   if(ap){
-    ap.hidden=!!p;
-    ap.open=!p;
-    if(!p){
+    ap.hidden=!!editingPost;
+    ap.open=!editingPost;
+    if(!editingPost){
       var ob=$('#ag_outlineBox');if(ob)ob.hidden=true;
       var wb=$('#ag_writeBtn');if(wb)wb.disabled=true;
       var rb=$('#ag_approveBtn');if(rb)rb.disabled=false;
-      agErr('');agStatus('');agLoadSettings();
+      if(!restored){AG.outline=[];AG.faqQuestions=[];AG.titles=[];AG.suggestedSlug='';AG.outlineApproved=false;renderAgTitles();renderAgOutline();agErr('');agStatus('')}
+      agLoadSettings();
     }
   }
   if(!$('#postEditor').open)$('#postEditor').showModal();
+  if(restored)scheduleBlogAutosave();
 }
 function toLocalInput(iso){
   try{
@@ -2190,9 +2329,14 @@ function toLocalInput(iso){
 }
 function rteCmd(cmd,val){
   var rte=$('#rte');
+  if(rteSelection&&rte.contains(rteSelection.commonAncestorContainer)){
+    var selection=window.getSelection();
+    selection.removeAllRanges();selection.addRange(rteSelection);
+  }
   rte.focus();
   try{document.execCommand('styleWithCSS',false,true)}catch(e){}
   try{document.execCommand(cmd,false,val==null?null:val)}catch(e){}
+  rteSelection=null;
   $('#b_content').value=rte.innerHTML;
 }
 function previewPost(){
@@ -2234,6 +2378,8 @@ async function savePost(status){
   if(!title){err.textContent='Title likhein.';return}
   if(!content){err.textContent='Content likhein.';return}
   if(status!=='draft'){
+    var score=renderChecklist();
+    if(score.passed!==20){err.textContent='Publish se pehle SEO Score ke sabhi 20 checks green karein ('+score.passed+'/20).';return}
     if(!$('#b_factsChecked').checked){err.textContent='Pehle “Facts Checked” tick karein — bina facts check kiye publish nahi.';return}
     if(status==='scheduled'){
       var sv=$('#b_scheduledAt').value;
@@ -2241,13 +2387,15 @@ async function savePost(status){
       if(new Date(sv).getTime()<=Date.now()){err.textContent='Schedule time future ka hona chahiye.';return}
     }
   }
+  var dateVal=$('#b_date').value;
+  var dateISO=dateVal?dateToISO(dateVal):new Date().toISOString();
+  if(!dateISO){err.textContent='Publish date dd-mm-yyyy format me likhein (example: 05-12-2026).';$('#b_date').focus();return}
   var faqs=readFaqs();
   var notes=$('#b_notes').value.split('\n').map(function(s){return s.trim()}).filter(Boolean);
   var oldLabel=btn.textContent;
   btn.disabled=true;btn.textContent='Saving…';
   $('#postDraftBtn').disabled=true;$('#postSaveBtn').disabled=true;
   try{
-    var dateVal=$('#b_date').value;
     var sched=$('#b_scheduledAt').value;
     var payload={
       title:title,
@@ -2271,7 +2419,7 @@ async function savePost(status){
       meta_title:$('#b_metaTitle').value.trim()||null,
       meta_description:$('#b_metaDesc').value.trim()||null,
       status:status==='draft'?'draft':status==='scheduled'?'scheduled':'published',
-      published_at:status==='scheduled'?(sched?new Date(sched).toISOString():new Date().toISOString()):(dateVal?new Date(dateVal+'T09:00:00').toISOString():new Date().toISOString()),
+      published_at:status==='scheduled'?(sched?new Date(sched).toISOString():new Date().toISOString()):dateISO,
       updated_at:new Date().toISOString()
     };
     var r=editingPost?await sb.from('posts').update(payload).eq('id',editingPost.id).select():await sb.from('posts').insert(payload).select();
@@ -2282,12 +2430,13 @@ async function savePost(status){
       var at=-1;for(var i=0;i<posts.length;i++){if(posts[i].id===editingPost.id){at=i;break}}
       if(at>=0)posts[at]=saved;else posts.unshift(saved);
     }else posts.unshift(saved);
-    $('#postEditor').close();renderPosts();
+    clearBlogAutosave();$('#postEditor').close();renderPosts();
     toast(payload.status==='draft'?'Draft saved — website par nahi dikhega':payload.status==='scheduled'?'Scheduled — time par apne aap publish hoga':'Post published — /blog par dikh jayega');
     loadPosts();
   }catch(ex){err.textContent=nice(ex)}
   btn.disabled=false;btn.textContent=oldLabel;
-  $('#postDraftBtn').disabled=false;$('#postSaveBtn').disabled=false;
+  $('#postDraftBtn').disabled=false;
+  renderChecklist();
 }
 $('#b_coverFile').addEventListener('change',async function(e){
   var f=e.target.files&&e.target.files[0];if(!f)return;
@@ -2323,8 +2472,8 @@ $('#b_factNew').addEventListener('keydown',function(e){
   if(e.key==='Enter'){e.preventDefault();$('#b_factAdd').click()}
 });
 $('#checkBlogBtn').addEventListener('click',function(){renderChecklist();toast('Checklist update ho gayi')});
-$('#postForm').addEventListener('input',function(){renderChecklist()});
-$('#postForm').addEventListener('change',function(){renderChecklist()});
+$('#postForm').addEventListener('input',function(){renderChecklist();scheduleBlogAutosave()});
+$('#postForm').addEventListener('change',function(){renderChecklist();scheduleBlogAutosave()});
 $('#postForm').addEventListener('click',function(e){
   var b=e.target&&e.target.closest?e.target.closest('[data-regen]'):null;
   if(!b)return;
@@ -2346,6 +2495,11 @@ $('#rteToolbar').addEventListener('click',function(e){
     return;
   }
   if(b.dataset.cmd)rteCmd(b.dataset.cmd);
+});
+var rteSelection=null;
+$('#rteToolbar').addEventListener('mousedown',function(){
+  var selection=window.getSelection();
+  if(selection&&selection.rangeCount&&$('#rte').contains(selection.anchorNode))rteSelection=selection.getRangeAt(0).cloneRange();
 });
 $('#rteFont').addEventListener('change',function(){if(this.value){rteCmd('fontName',this.value);this.value=''}});
 $('#rteSize').addEventListener('change',function(){if(this.value){rteCmd('fontSize',this.value);this.value=''}});
@@ -2395,10 +2549,21 @@ var updMd=bindCount('#b_metaDesc','#b_mdCount',160);
    BLOG AGENT — Groq se outline -> full draft (hamesha Draft me save)
 ======================================================= */
 var AG={
-  key:localStorage.getItem('naincyGroqKey')||'',
-  model:localStorage.getItem('naincyGroqModel')||'openai/gpt-oss-120b',
-  titles:[]
+  key:'',
+  model:'openai/gpt-oss-120b',
+  titles:[],
+  outline:[],
+  faqQuestions:[],
+  suggestedSlug:'',
+  outlineApproved:false
 };
+try{
+  AG.key=localStorage.getItem('naincyGroqKey')||'';
+  AG.model=localStorage.getItem('naincyGroqModel')||'openai/gpt-oss-120b';
+}catch(e){
+  AG.key='';
+  AG.model='openai/gpt-oss-120b';
+}
 function agStatus(m){var el=$('#ag_progress');if(el)el.textContent=m||''}
 function agErr(m){var el=$('#agentErr');if(el)el.textContent=m||''}
 function agMsg(e){return e&&e.message?e.message:nice(e)}
@@ -2406,7 +2571,10 @@ function agLoadSettings(){
   var k=$('#ag_key'),m=$('#ag_model');if(!k)return;
   k.value=AG.key;m.value=AG.model;
   var st=$('#ag_keyStatus');
-  if(st)st.textContent=AG.key?'\u2713 Key is browser me saved (repo me kabhi nahi)':'Key save karein — console.groq.com \u2192 API Keys se free key lein';
+  if(st){
+    if(AG.key)st.textContent='\u2713 Key is browser me saved (repo me kabhi nahi)';
+    else st.textContent='Vercel par GROQ_API_KEY set ho to yeh key zaroori nahi. Optional local key ke liye Save key dabayein.';
+  }
 }
 var AG_RULES='Rules (strict, follow every one):\n'+
 '1. Never invent facts: no fake numbers, studies, quotes, prices, dates or client results.\n'+
@@ -2423,41 +2591,92 @@ var AG_RULES='Rules (strict, follow every one):\n'+
 '12. Content HTML allows only: p, h2, h3, ul, ol, li, strong, em, u, blockquote, a[href], br. No styles, scripts, images or classes inside content.\n'+
 '13. One language only — follow the requested language for the ENTIRE blog.\n'+
 '14. Output strict JSON only, no markdown fences, no commentary.';
-function agNeedKey(){
-  if(AG.key)return true;
-  agErr('Pehle \u2699 AI Settings me Groq API key save karein.');
-  var d=$('#ag_settings');if(d)d.open=true;
-  var k=$('#ag_key');if(k)k.focus();
-  return false;
+function aiError(status,data){
+  var serverError=data&&data.error||{},message=serverError.message||serverError.error&&serverError.error.message||'';
+  var e=new Error(message||'AI request failed (HTTP '+status+').');
+  e.status=status;e.code=serverError.code||'';
+  if(status===401)e.message='Groq API key galat/expire hai ya admin login expire ho gaya — key/login check karein.';
+  else if(status===403)e.message='Is Supabase account ko Blog Agent use karne ki permission nahi hai.';
+  else if(status===429)e.message='Groq rate limit — thodi der baad try karein.';
+  else if(status===404)e.message='AI route ya model nahi mila — Vercel deploy aur model name check karein.';
+  else if(status===400&&e.code==='invalid_model')e.message='Model supported nahi hai — openai/gpt-oss-120b ya llama-3.3-70b-versatile choose karein.';
+  else if(status===503&&e.code==='missing_server_key')e.message='Vercel Environment Variables me GROQ_API_KEY set nahi hai.';
+  else if(status===503&&e.code==='missing_admin_email')e.message='Vercel Environment Variables me ADMIN_EMAIL ko Supabase admin login email par set karein.';
+  else if(status===503)e.message=message||'AI service abhi available nahi — thodi der baad try karein.';
+  else if(status>=500)e.message=message||'Groq se connection nahi ho paaya — thodi der baad try karein.';
+  return e;
 }
-async function agentCall(messages,wantJson){
-  if(!AG.key)throw new Error('Groq API key save karein (\u2699 AI Settings).');
-  var body={model:AG.model,messages:messages,temperature:0.7,max_tokens:12000};
-  if(wantJson)body.response_format={type:'json_object'};
-  var r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
-    method:'POST',
-    headers:{'Content-Type':'application/json','Authorization':'Bearer '+AG.key},
-    body:JSON.stringify(body)
-  });
-  var data=null;try{data=await r.json()}catch(e){}
-  if(!r.ok){
-    var m=(data&&data.error&&data.error.message)||('HTTP '+r.status);
-    if(r.status===401)m='API key galat ya expire \u2014 dobara save karein.';
-    else if(r.status===429)m='Rate limit \u2014 1 minute baad try karein.';
-    else if(r.status===404)m='Model nahi mila ("'+AG.model+'\") \u2014 AI Settings me model badlein.';
-    else if(r.status===400&&/json/i.test(m))m='AI ne valid JSON nahi bheja \u2014 dobara try karein.';
-    throw new Error(m);
+async function requestAI(messages){
+  var body={model:AG.model,messages:messages,temperature:0.7,max_tokens:12000,response_format:{type:'json_object'}};
+  var session=null;
+  try{
+    var sessionResult=await sb.auth.getSession();
+    session=sessionResult&&sessionResult.data&&sessionResult.data.session;
+  }catch(e){}
+  if(!session&&!AG.key)throw new Error('Admin login karein, ya optional Groq API key ⚙ AI Settings me save karein.');
+  if(session){
+    var proxy;
+    try{
+      proxy=await fetch('/api/generate',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+session.access_token},
+        body:JSON.stringify(body),
+        signal:AbortSignal.timeout(70000)
+      });
+    }catch(error){
+      if(!AG.key)throw new Error(error&&error.name==='TimeoutError'?'AI request timeout — thodi der baad try karein.':'Network error — internet/Vercel connection check karke dobara try karein.');
+    }
+    if(proxy&&proxy.ok)return proxy.json();
+    if(proxy){
+      var proxyData=null;try{proxyData=await proxy.json()}catch(e){}
+      var proxyError=aiError(proxy.status,proxyData);
+      if(AG.key&&(proxyError.code==='missing_server_key'||proxy.status===404))return requestGroqDirect(body);
+      throw proxyError;
+    }
   }
-  var txt=data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content;
-  if(!txt)throw new Error('AI se empty response \u2014 dobara try karein.');
-  return wantJson?aiJson(txt):txt;
+  return requestGroqDirect(body);
 }
-function aiJson(t){
-  t=String(t).trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
-  try{return JSON.parse(t)}catch(e){}
-  var a=t.indexOf('{'),b=t.lastIndexOf('}');
-  if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e2){}}
-  throw new Error('AI ka JSON samajh nahi aaya \u2014 dobara try karein.');
+async function requestGroqDirect(body){
+  if(!AG.key)throw new Error('Vercel par GROQ_API_KEY set karein, ya optional key ⚙ AI Settings me save karein.');
+  var response;
+  try{
+    response=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+AG.key},
+      body:JSON.stringify(body),
+      signal:AbortSignal.timeout(70000)
+    });
+  }catch(error){
+    throw new Error(error&&error.name==='TimeoutError'?'AI request timeout — thodi der baad try karein.':'Network/CORS error — Vercel par GROQ_API_KEY set karein, ya connection check karein.');
+  }
+  var data=null;try{data=await response.json()}catch(e){}
+  if(!response.ok)throw aiError(response.status,data);
+  return data;
+}
+async function agentCall(messages){
+  var attemptMessages=messages;
+  for(var attempt=0;attempt<2;attempt++){
+    var response=await requestAI(attemptMessages);
+    var text=response&&response.choices&&response.choices[0]&&response.choices[0].message&&response.choices[0].message.content;
+    if(!text)throw new Error('AI se khaali response mila — dobara try karein.');
+    try{return aiJson(text)}catch(error){
+      if(attempt===1)throw new Error('AI ka JSON valid nahi tha — dobara try karein.');
+      attemptMessages=messages.concat([
+        {role:'assistant',content:String(text).slice(0,12000)},
+        {role:'user',content:'Your previous answer was invalid JSON. Return a corrected complete JSON object only, with no markdown fences.'}
+      ]);
+    }
+  }
+  throw new Error('AI ka JSON valid nahi tha — dobara try karein.');
+}
+function aiJson(value){
+  var text=String(value||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
+  var candidates=[text],start=text.indexOf('{'),end=text.lastIndexOf('}');
+  if(start>=0&&end>start&&text.slice(start,end+1)!==text)candidates.push(text.slice(start,end+1));
+  for(var i=0;i<candidates.length;i++){
+    try{return JSON.parse(candidates[i])}catch(e){}
+  }
+  var error=new Error('Invalid JSON response');error.code='invalid_json';throw error;
 }
 function agInputs(){
   return {
@@ -2487,48 +2706,115 @@ function renderAgTitles(){
     box.appendChild(l);
   });
 }
-function outlineToText(outline){
-  return (outline||[]).map(function(sec){
-    var lines=['H2: '+(sec&&sec.h2?sec.h2:'')];
-    if(sec&&sec.h3)sec.h3.forEach(function(h){lines.push('H3: '+h)});
-    return lines.join('\n');
-  }).join('\n');
+function invalidateOutline(){
+  AG.outlineApproved=false;
+  $('#ag_writeBtn').disabled=true;
+  agStatus('Outline badli hai — dobara Approve outline dabayein.');
+  scheduleBlogAutosave();
+}
+function renderAgOutline(){
+  var box=$('#ag_outlineSections'),faqBox=$('#ag_outlineFaqs');
+  box.replaceChildren();faqBox.replaceChildren();
+  AG.outline.forEach(function(section,index){
+    var row=el('div','outline-section'),h2=el('input');
+    h2.value=section.h2||'';h2.maxLength=180;h2.setAttribute('aria-label','H2 section '+(index+1));
+    h2.addEventListener('input',function(){section.h2=h2.value;invalidateOutline()});
+    var remove=el('button','danger small','Remove');remove.type='button';
+    remove.addEventListener('click',function(){AG.outline.splice(index,1);renderAgOutline();invalidateOutline()});
+    var subs=el('div','outline-sub');
+    section.h3.forEach(function(value,subIndex){
+      var line=el('div','outline-faq'),input=el('input'),del=el('button','ghost small','×');
+      input.value=value;input.placeholder='Optional H3';input.maxLength=180;input.setAttribute('aria-label','H3 section');
+      input.addEventListener('input',function(){section.h3[subIndex]=input.value;invalidateOutline()});
+      del.type='button';del.title='Remove H3';
+      del.addEventListener('click',function(){section.h3.splice(subIndex,1);renderAgOutline();invalidateOutline()});
+      line.append(input,del);subs.appendChild(line);
+    });
+    var addSub=el('button','ghost small','+ Add H3');addSub.type='button';
+    addSub.addEventListener('click',function(){section.h3.push('');renderAgOutline();invalidateOutline()});
+    subs.appendChild(addSub);row.append(h2,remove,subs);box.appendChild(row);
+  });
+  AG.faqQuestions.forEach(function(question,index){
+    var row=el('div','outline-faq'),input=el('input'),remove=el('button','ghost small','×');
+    input.value=question;input.maxLength=200;input.placeholder='FAQ question '+(index+1);
+    input.addEventListener('input',function(){AG.faqQuestions[index]=input.value;invalidateOutline()});
+    remove.type='button';remove.title='Remove FAQ';
+    remove.addEventListener('click',function(){AG.faqQuestions.splice(index,1);renderAgOutline();invalidateOutline()});
+    row.append(input,remove);faqBox.appendChild(row);
+  });
 }
 async function agentGenerateOutline(){
   agErr('');
   var inp=agInputs();
-  if(inp.keyword.split(/\s+/).filter(Boolean).length<2){agErr('Focus keyword 2\u20135 words ka likhein.');return}
-  if(inp.notes.length<3){agErr('Experience Notes kam se kam 3 points likhein (har line ek point).');return}
+  var kwCount=inp.keyword.split(/\s+/).filter(Boolean).length;
+  if(kwCount<2||kwCount>5){agErr('Focus keyword 2\u20135 words ka likhein.');$('#ag_keyword').focus();return}
+  if(inp.notes.length<3||inp.notes.length>5){agErr('Experience Notes 3\u20135 points likhein (har line ek point).');$('#ag_notes').focus();return}
   if(!inp.reader){agErr('Target reader likhein (1 line).');return}
-  if(!agNeedKey())return;
-  var btn=$('#ag_outlineBtn');btn.disabled=true;
+  var btn=$('#ag_outlineBtn'),old=btn.textContent;btn.disabled=true;btn.classList.add('ai-busy');btn.textContent='Outline ban raha hai…';
+  $('#ag_outlineBox').hidden=true;AG.outlineApproved=false;$('#ag_writeBtn').disabled=true;
   agStatus('Outline ban raha hai\u2026 (10\u201330 sec)');
   try{
     var sys='You are the Blog Agent for Naincy Dhull (Digital Marketer & Web Developer, Kaithal, Haryana). His portfolio blog.\n'+AG_RULES+
-      '\nFor THIS step return JSON: {"title_options":[three strings, each 40-65 chars, each containing the focus keyword],"outline":[{"h2":"...","h3":["..."]}],"suggested_slug":"..."}\n'+
-      'Outline: 5-8 H2 entries, h3 only where useful. suggested_slug: 3-6 lowercase words, hyphens only, contains focus keyword, no stopwords.';
+      '\nFor THIS step return JSON: {"title_options":["exactly five titles"],"outline":[{"h2":"...","h3":["..."]}],"faq_questions":["3-5 questions"],"suggested_slug":"..."}\n'+
+      'Return exactly 5 non-clickbait titles, each 40-65 characters and containing the exact focus keyword. Return 6-8 H2 entries, with the exact focus keyword in at least one H2; use H3 only where useful. Return 3-5 FAQ questions. suggested_slug: 3-6 lowercase hyphen-separated words and contains the keyword.';
     var user='Focus keyword: '+inp.keyword+
       '\nTarget reader: '+inp.reader+
       '\nLanguage (entire blog): '+inp.language+
       '\nCategory: '+inp.category+
       '\nExperience notes (must be used later, must stay true):\n- '+inp.notes.join('\n- ')+
       '\n\nExisting published posts (ONLY these may be linked later):\n'+JSON.stringify(agPublishedPosts());
-    var data=await agentCall([{role:'system',content:sys},{role:'user',content:user}],true);
-    if(!data.title_options||!data.title_options.length)throw new Error('AI se titles nahi mile \u2014 dobara try karein.');
-    AG.titles=data.title_options.slice(0,3).map(function(t){return String(t)});
+    var data=await agentCall([{role:'system',content:sys},{role:'user',content:user}]);
+    var titles=(data.title_options||[]).map(function(t){return String(t).trim()}).filter(Boolean);
+    if(titles.length!==5||titles.some(function(t){return t.length<40||t.length>65||t.toLowerCase().indexOf(inp.keyword.toLowerCase())<0}))
+      throw new Error('AI ne 5 valid title options nahi diye — Generate Outline dobara try karein.');
+    if(!Array.isArray(data.outline)||data.outline.length<6||data.outline.length>8)
+      throw new Error('AI outline me 6\u20138 H2 sections nahi aaye — dobara generate karein.');
+    if(!data.outline.some(function(section){return String(section&&section.h2||'').toLowerCase().indexOf(inp.keyword.toLowerCase())>=0}))
+      throw new Error('AI outline ke kisi H2 me focus keyword nahi tha — dobara generate karein.');
+    var faqQuestions=(data.faq_questions||data.faqs||[]).map(function(f){return String(typeof f==='string'?f:f&&f.q||'').trim()}).filter(Boolean);
+    if(faqQuestions.length<3||faqQuestions.length>5)throw new Error('AI outline me 3\u20135 FAQ questions nahi aaye — dobara generate karein.');
+    AG.titles=titles;AG.outline=data.outline.map(function(section){return {h2:String(section&&section.h2||'').trim(),h3:Array.isArray(section&&section.h3)?section.h3.map(String):[]}});
+    AG.faqQuestions=faqQuestions;AG.suggestedSlug=postSlug(data.suggested_slug||'');
     renderAgTitles();
-    $('#ag_outline').value=outlineToText(data.outline);
+    renderAgOutline();
     $('#ag_outlineBox').hidden=false;
-    agStatus('Outline ready \u2713 \u2014 title chunein, outline edit karein, phir \u201cApprove \u2192 Full blog likho\u201d dabayein.');
-  }catch(e){agErr(agMsg(e))}
-  btn.disabled=false;
+    $('#ag_approveBtn').disabled=false;
+    scheduleBlogAutosave();
+    agStatus('Outline ready ✓ — title chunein, outline/FAQs edit karein, phir Approve outline dabayein.');
+  }catch(e){agErr(agMsg(e));agStatus('')}
+  finally{
+    btn.disabled=false;btn.classList.remove('ai-busy');btn.textContent=old;
+  }
+}
+function approveAgentOutline(){
+  agErr('');
+  var selected=document.querySelector('input[name=agTitle]:checked');
+  var keyword=$('#ag_keyword').value.trim().toLowerCase();
+  var validOutline=AG.outline.length>=6&&AG.outline.length<=8&&AG.outline.every(function(s){return s.h2.trim()})&&AG.outline.some(function(s){return s.h2.toLowerCase().indexOf(keyword)>=0});
+  var validFaqs=AG.faqQuestions.length>=3&&AG.faqQuestions.length<=5&&AG.faqQuestions.every(function(q){return q.trim()});
+  if(!selected){agErr('Pehle title option chunein.');return}
+  if(!validOutline){agErr('Outline me 6\u20138 non-empty H2 sections rakhein.');return}
+  if(!validFaqs){agErr('Outline me 3\u20135 non-empty FAQ questions rakhein.');return}
+  AG.outlineApproved=true;
+  $('#ag_writeBtn').disabled=false;
+  scheduleBlogAutosave();
+  agStatus('Outline approved ✓ — ab “2. Write Full Blog” dabayein.');
+}
+function outlineForPrompt(){
+  return JSON.stringify({sections:AG.outline,faq_questions:AG.faqQuestions});
 }
 function applyAgentDraft(data,inp,chosenTitle){
   var content=sanitizePostHTML(data.content_html||'');
   if(!content)throw new Error('AI se content nahi mila \u2014 dobara try karein.');
-  openPostEditor(null);
+  var words=stripTagsLike(content).split(/\s+/).filter(Boolean).length;
+  if(words<800)throw new Error('AI draft '+words+' words ka hai; 800+ words ke liye Write Full Blog dobara try karein.');
+  var tags=Array.isArray(data.tags)?data.tags.map(function(tag){return String(tag).trim()}).filter(Boolean):[];
+  var faqs=normalizeFaqList(data.faqs||[]);
+  if(tags.length<3||tags.length>6)throw new Error('AI draft me 3\u20136 tags nahi aaye — Write Full Blog dobara try karein.');
+  if(faqs.length<3||faqs.length>5)throw new Error('AI draft me 3\u20135 FAQs nahi aaye — Write Full Blog dobara try karein.');
+  openPostEditor(null,true);
   $('#b_title').value=chosenTitle;
-  $('#b_slug').value=postSlug(data.slug||chosenTitle);
+  $('#b_slug').value=postSlug(data.slug||AG.suggestedSlug||chosenTitle);
   slugTouched=true;
   $('#rte').innerHTML=content;
   $('#b_content').value=content;
@@ -2540,52 +2826,49 @@ function applyAgentDraft(data,inp,chosenTitle){
   $('#b_excerpt').value=String(data.excerpt||'').slice(0,200);
   $('#b_metaTitle').value=String(data.meta_title||'').slice(0,60);
   $('#b_metaDesc').value=String(data.meta_description||'').slice(0,160);
-  $('#b_tags').value=(data.tags||[]).join(', ');
+  $('#b_tags').value=tags.join(', ');
   $('#b_imageAlt').value=String(data.image_alt||'').slice(0,140);
-  postFaqs=normalizeFaqList(data.faqs||[]);
+  postFaqs=faqs;
   postFacts=normalizeFacts(data.facts_to_check||[]);
   $('#b_status').value='draft';
   $('#b_factsChecked').checked=false;
-  fillCatDatalist();
-  renderFaqEditor();
-  renderFacts();
-  syncStatusBtn();
-  updateSlugPrev();
+  fillCatDatalist();renderFaqEditor();renderFacts();syncStatusBtn();updateSlugPrev();
   if(typeof updMt==='function')updMt();
   if(typeof updMd==='function')updMd();
-  renderChecklist();
+  renderChecklist();scheduleBlogAutosave();
   var apx=$('#agentPanel');if(apx)apx.open=false;
-  var words=stripTagsLike(content).split(/\s+/).filter(Boolean).length;
-  if(words<800)toast('AI draft ready \u2014 par sirf '+words+' words (800+ chahiye). Content thoda badha lein.',true);
-  else toast('AI draft ready ('+words+' words) \u2014 facts check karke Publish karein.');
+  toast('AI draft ready ('+words+' words) — facts check karke Save draft karein.');
 }
 async function agentWriteFull(){
   agErr('');
   var checked=document.querySelector('input[name=agTitle]:checked');
+  if(!AG.outlineApproved){agErr('Pehle title chunein aur outline Approve karein.');return}
   if(!checked){agErr('Title option chunein.');return}
-  var outline=$('#ag_outline').value.trim();
-  if(!outline){agErr('Outline khaali hai \u2014 pehle Generate Outline.');return}
-  if(!agNeedKey())return;
-  var btn=$('#ag_approveBtn'),btn2=$('#ag_writeBtn');
-  btn.disabled=true;btn2.disabled=true;
-  agStatus('Full blog likha ja raha hai\u2026 (20\u201360 sec)');
+  var btn=$('#ag_writeBtn'),old=btn.textContent;btn.disabled=true;btn.classList.add('ai-busy');btn.textContent='Blog likha ja raha hai…';
+  $('#ag_approveBtn').disabled=true;
+  agStatus('Full blog likha ja raha hai… (20–60 sec)');
   try{
     var inp=agInputs();
     var sys='You are the Blog Agent for Naincy Dhull (Digital Marketer & Web Developer, Kaithal, Haryana).\n'+AG_RULES+
       '\nFor THIS step return JSON: {"content_html":"...","meta_title":"...","meta_description":"...","excerpt":"...","slug":"...","tags":["..."],"image_alt":"...","faqs":[{"q":"...","a":"..."}],"facts_to_check":[{"fact":"..."}]}\n'+
-      'Write the FULL blog now following the approved outline exactly. content_html = the blog body only (no h1, no title repeated as h1).';
+      'Write 800-1500 words in the requested language, following the approved outline and FAQ questions. The title must be used exactly. Never add H1. Content HTML should contain 2-3 internal links only from the supplied published posts.';
     var user='Focus keyword: '+inp.keyword+
-      '\nChosen title (use as the blog title, do not change): '+checked.value+
+      '\nChosen title (use exactly): '+checked.value+
+      '\nSuggested slug: '+AG.suggestedSlug+
       '\nTarget reader: '+inp.reader+
       '\nLanguage (entire blog): '+inp.language+
       '\nCategory: '+inp.category+
-      '\nExperience notes (use verbatim in at least 2 places):\n- '+inp.notes.join('\n- ')+
-      '\n\nApproved outline:\n'+outline+
+      '\nExperience notes (use each exactly as true statements in at least 2 places; no invented personal claims):\n- '+inp.notes.join('\n- ')+
+      '\n\nApproved outline and FAQ questions:\n'+outlineForPrompt()+
       '\n\nExisting published posts (ONLY these may be linked):\n'+JSON.stringify(agPublishedPosts());
-    var data=await agentCall([{role:'system',content:sys},{role:'user',content:user}],true);
+    var data=await agentCall([{role:'system',content:sys},{role:'user',content:user}]);
     applyAgentDraft(data,inp,checked.value);
-  }catch(e){agErr(agMsg(e))}
-  btn.disabled=false;btn2.disabled=false;
+    agStatus('Draft ready ✓ — facts check karke Save draft karein.');
+  }catch(e){agErr(agMsg(e));agStatus('')}
+  finally{
+    btn.disabled=!AG.outlineApproved;btn.classList.remove('ai-busy');btn.textContent=old;
+    $('#ag_approveBtn').disabled=false;
+  }
 }
 function seoSystem(){
   return 'You are the Blog Agent for Naincy Dhull.\n'+AG_RULES+
@@ -2597,9 +2880,13 @@ function seoUser(extra){
     '\nTitle: '+$('#b_title').value.trim()+
     '\nCategory: '+($('#b_category').value.trim()||'-')+
     '\nLanguage: '+$('#b_lang').value+
+    '\nTarget reader: '+$('#b_reader').value.trim()+
+    '\nExperience notes (verified context only):\n'+$('#b_notes').value.trim()+
     '\nCurrent meta title: '+$('#b_metaTitle').value.trim()+
     '\nCurrent meta description: '+$('#b_metaDesc').value.trim()+
     '\nCurrent tags: '+$('#b_tags').value.trim()+
+    '\nCurrent image alt: '+$('#b_imageAlt').value.trim()+
+    '\nCurrent FAQs: '+JSON.stringify(readFaqs())+
     '\nBlog content HTML:\n'+content+
     (extra?('\n'+extra):'')+
     '\n\nExisting published posts (ONLY these may be linked):\n'+JSON.stringify(agPublishedPosts());
@@ -2614,35 +2901,96 @@ function mergeFacts(list){
     postFacts.push({fact:t,checked:false});
   });
 }
+var pendingSeo=null;
+function currentSeoSnapshot(){
+  return {
+    title:$('#b_title').value,slug:$('#b_slug').value,excerpt:$('#b_excerpt').value,
+    metaTitle:$('#b_metaTitle').value,metaDesc:$('#b_metaDesc').value,tags:$('#b_tags').value,
+    imageAlt:$('#b_imageAlt').value,faqs:JSON.parse(JSON.stringify(postFaqs)),
+    facts:JSON.parse(JSON.stringify(postFacts)),slugTouched:slugTouched
+  };
+}
+function restoreSeoSnapshot(snapshot){
+  $('#b_title').value=snapshot.title;$('#b_slug').value=snapshot.slug;
+  $('#b_excerpt').value=snapshot.excerpt;$('#b_metaTitle').value=snapshot.metaTitle;
+  $('#b_metaDesc').value=snapshot.metaDesc;$('#b_tags').value=snapshot.tags;
+  $('#b_imageAlt').value=snapshot.imageAlt;postFaqs=snapshot.faqs;
+  postFacts=snapshot.facts;slugTouched=snapshot.slugTouched;
+  renderFaqEditor();renderFacts();updateSlugPrev();updMt();updMd();renderChecklist();
+  scheduleBlogAutosave();
+}
+function closeSeoReview(){
+  pendingSeo=null;$('#seoReview').hidden=true;
+}
+function showSeoReview(data){
+  var changes={
+    title:String(data.title||'').trim().slice(0,140),
+    slug:postSlug(data.slug||''),
+    excerpt:String(data.excerpt||'').trim().slice(0,200),
+    meta_title:String(data.meta_title||'').trim().slice(0,60),
+    meta_description:String(data.meta_description||'').trim().slice(0,160),
+    tags:Array.isArray(data.tags)?data.tags.map(String).slice(0,6).join(', '):'',
+    image_alt:String(data.image_alt||'').trim().slice(0,140),
+    faqs:normalizeFaqList(data.faqs||[])
+  };
+  var current={title:$('#b_title').value,slug:$('#b_slug').value,excerpt:$('#b_excerpt').value,
+    meta_title:$('#b_metaTitle').value,meta_description:$('#b_metaDesc').value,tags:$('#b_tags').value,
+    image_alt:$('#b_imageAlt').value,faqs:readFaqs()};
+  var labels={title:'Title',slug:'Slug',excerpt:'Short summary',meta_title:'Meta title',
+    meta_description:'Meta description',tags:'Tags',image_alt:'Image alt text',faqs:'FAQs'};
+  var list=$('#seoDiffList');list.replaceChildren();var count=0;
+  Object.keys(labels).forEach(function(key){
+    var before=Array.isArray(current[key])?JSON.stringify(current[key]):current[key];
+    var after=Array.isArray(changes[key])?JSON.stringify(changes[key]):changes[key];
+    if(!after||after===before)return;
+    var li=el('li'),b=el('b',null,labels[key]+': '),old=el('span',null,(before||'(empty)')+' → '),next=el('span',null,after);
+    li.append(b,old,next);list.appendChild(li);count++;
+  });
+  (data.keyword_placement_suggestions||[]).forEach(function(value){
+    list.appendChild(el('li',null,'Keyword placement suggestion: '+String(value)));count++;
+  });
+  if(!count)throw new Error('AI SEO me apply karne layak koi change nahi mila.');
+  pendingSeo={changes:changes,facts:Array.isArray(data.facts_to_check)?data.facts_to_check:[],previous:null};
+  $('#seoReviewTitle').textContent='AI SEO suggestions — apply karne se pehle review karein';
+  $('#seoApplyBtn').hidden=false;$('#seoApplyBtn').disabled=false;
+  $('#seoDiscardBtn').hidden=false;$('#seoUndoBtn').hidden=true;
+  $('#seoReview').hidden=false;
+}
+function applyPendingSeo(){
+  if(!pendingSeo)return;
+  pendingSeo.previous=currentSeoSnapshot();
+  var c=pendingSeo.changes;
+  if(c.title)$('#b_title').value=c.title;
+  if(c.slug){$('#b_slug').value=c.slug;slugTouched=true}
+  if(c.excerpt)$('#b_excerpt').value=c.excerpt;
+  if(c.meta_title)$('#b_metaTitle').value=c.meta_title;
+  if(c.meta_description)$('#b_metaDesc').value=c.meta_description;
+  if(c.tags)$('#b_tags').value=c.tags;
+  if(c.image_alt)$('#b_imageAlt').value=c.image_alt;
+  if(c.faqs.length){postFaqs=c.faqs;renderFaqEditor()}
+  mergeFacts(pendingSeo.facts);renderFacts();
+  updateSlugPrev();updMt();updMd();renderChecklist();scheduleBlogAutosave();
+  $('#seoReviewTitle').textContent='AI SEO changes applied — zarurat ho to undo karein';
+  $('#seoApplyBtn').hidden=true;$('#seoDiscardBtn').hidden=true;$('#seoUndoBtn').hidden=false;
+}
+function undoPendingSeo(){
+  if(!pendingSeo||!pendingSeo.previous)return;
+  restoreSeoSnapshot(pendingSeo.previous);closeSeoReview();
+}
 async function fillSeoFields(){
   var content=sanitizePostHTML($('#rte').innerHTML);
-  if(!content){toast('Pehle content likhein, phir \u2728 AI SEO dabayein.',true);return}
-  if(!agNeedKey()){openAgentDialog();return}
-  var btn=$('#postSeoBtn');btn.disabled=true;
-  var old=btn.textContent;btn.textContent='SEO ban raha hai\u2026';
+  if(!content){$('#postEditorErr').textContent='Pehle content likhein, phir ✨ AI SEO dabayein.';return}
+  var btn=$('#postSeoBtn'),old=btn.textContent;btn.disabled=true;btn.classList.add('ai-busy');btn.textContent='SEO ban raha hai…';
   try{
     var data=await agentCall([
       {role:'system',content:seoSystem()},
-      {role:'user',content:seoUser('Fill SEO fields for this blog. Return JSON: {"meta_title":"...","meta_description":"...","excerpt":"...","slug":"...","tags":["..."],"image_alt":"...","faqs":[{"q":"","a":""}],"facts_to_check":[{"fact":""}]}')}
-    ],true);
-    if(data.meta_title)$('#b_metaTitle').value=String(data.meta_title).slice(0,60);
-    if(data.meta_description)$('#b_metaDesc').value=String(data.meta_description).slice(0,160);
-    if(data.excerpt)$('#b_excerpt').value=String(data.excerpt).slice(0,200);
-    if(data.slug&&!slugTouched){$('#b_slug').value=postSlug(data.slug);updateSlugPrev()}
-    if(data.tags&&data.tags.length)$('#b_tags').value=data.tags.join(', ');
-    if(data.image_alt)$('#b_imageAlt').value=String(data.image_alt).slice(0,140);
-    if(data.faqs&&data.faqs.length){postFaqs=normalizeFaqList(data.faqs);renderFaqEditor()}
-    mergeFacts(data.facts_to_check);
-    renderFacts();
-    if(typeof updMt==='function')updMt();
-    if(typeof updMd==='function')updMd();
-    renderChecklist();
-    toast('SEO fields bhar gaye \u2014 counter aur checklist check karein.');
-  }catch(e){toast(agMsg(e),true)}
-  btn.disabled=false;btn.textContent=old;
+      {role:'user',content:seoUser('Improve all SEO fields at once. Return JSON: {"title":"...","slug":"...","meta_title":"...","meta_description":"...","excerpt":"...","tags":["..."],"image_alt":"...","faqs":[{"q":"","a":""}],"facts_to_check":[{"fact":""}],"keyword_placement_suggestions":["..."]}. Include title only if it can meet 40-65 chars while preserving meaning; meta description must be 140-160 chars. Do not rewrite the blog content.')}
+    ]);
+    showSeoReview(data);$('#postEditorErr').textContent='';
+  }catch(e){$('#postEditorErr').textContent=agMsg(e)}
+  finally{btn.disabled=false;btn.classList.remove('ai-busy');btn.textContent=old}
 }
 async function regenField(kind){
-  if(!agNeedKey()){openAgentDialog();return}
   var content=sanitizePostHTML($('#rte').innerHTML);
   if(!content&&kind!=='title'&&kind!=='slug'){toast('Pehle content likhein.',true);return}
   var map={title:'blog title (40-65 chars, must contain focus keyword, no clickbait)',
@@ -2654,13 +3002,13 @@ async function regenField(kind){
     image_alt:'image_alt (one short sentence 5-15 words describing the cover image)',
     faqs:'faqs (array of 3-5 objects {q,a}; answers 2-4 lines, real questions people ask)'};
   var ask=map[kind];if(!ask){toast('Unknown field',true);return}
-  var btn=document.querySelector('[data-regen="'+kind+'"]');
-  if(btn){btn.disabled=true}
+  var btn=document.querySelector('[data-regen="'+kind+'"]'),old=btn&&btn.textContent;
+  if(btn){btn.disabled=true;btn.classList.add('ai-busy')}
   try{
     var data=await agentCall([
       {role:'system',content:seoSystem()},
-      {role:'user',content:seoUser('Regenerate ONLY this field: '+ask+'. Return JSON with exactly one key "'+kind+'". For faqs use {"faqs":[...]}; for tags {"tags":[...]}; for slug {"slug":"..."}; else {"'+kind+'":"..."}.')}
-    ],true);
+      {role:'user',content:seoUser('Regenerate ONLY this field: '+ask+'. Return JSON with exactly one key "'+kind+'". For faqs use {"faqs":[...]}; for tags {"tags":[...]}; for slug {"slug":"..."}; else {"'+kind+'":"..."}. Do not change any other field.')}
+    ]);
     if(kind==='faqs'){postFaqs=normalizeFaqList(data.faqs||[]);renderFaqEditor()}
     else if(kind==='tags'){if(data.tags&&data.tags.length)$('#b_tags').value=data.tags.join(', ')}
     else if(kind==='slug'){$('#b_slug').value=postSlug(data.slug||'');slugTouched=true;updateSlugPrev()}
@@ -2668,13 +3016,13 @@ async function regenField(kind){
       var max=kind==='meta_title'?60:kind==='meta_description'?160:kind==='excerpt'?200:kind==='image_alt'?140:140;
       var sel=kind==='meta_title'?'#b_metaTitle':kind==='meta_description'?'#b_metaDesc':kind==='excerpt'?'#b_excerpt':kind==='image_alt'?'#b_imageAlt':'#b_title';
       $(sel).value=String(data[kind]).slice(0,max);
+      if(kind==='title'&&!slugTouched){$('#b_slug').value=postSlug(data[kind]);updateSlugPrev()}
     }
-    if(kind==='meta_title'&&typeof updMt==='function')updMt();
-    if(kind==='meta_description'&&typeof updMd==='function')updMd();
-    renderChecklist();
-    toast('Field regenerate ho gaya.');
-  }catch(e){toast(agMsg(e),true)}
-  if(btn)btn.disabled=false;
+    if(kind==='meta_title')updMt();
+    if(kind==='meta_description')updMd();
+    renderChecklist();scheduleBlogAutosave();toast('Field regenerate ho gaya.');
+  }catch(e){$('#postEditorErr').textContent=agMsg(e)}
+  finally{if(btn){btn.disabled=false;btn.classList.remove('ai-busy');if(old)btn.textContent=old}}
 }
 function openAgentDialog(){
   var ap=$('#agentPanel');
@@ -2687,13 +3035,26 @@ $('#ag_keySave').addEventListener('click',function(){
   try{
     localStorage.setItem('naincyGroqKey',AG.key);
     localStorage.setItem('naincyGroqModel',AG.model);
-  }catch(e){}
+  }catch(e){
+    AG.key='';
+    agLoadSettings();
+    var msg='Key save nahi hui \u2014 browser ka localStorage blocked hai. Normal browser window me HTTPS site kholein aur private/incognito mode band karein.';
+    agErr(msg);
+    toast(msg,true);
+    return;
+  }
   agLoadSettings();
+  agErr('');
   toast(AG.key?'Groq key saved (sirf is browser me)':'Key hata di gayi');
 });
 $('#ag_outlineBtn').addEventListener('click',agentGenerateOutline);
-$('#ag_approveBtn').addEventListener('click',agentWriteFull);
+$('#ag_approveBtn').addEventListener('click',approveAgentOutline);
 $('#ag_writeBtn').addEventListener('click',agentWriteFull);
+$('#ag_addSection').addEventListener('click',function(){AG.outline.push({h2:'',h3:[]});renderAgOutline();invalidateOutline()});
+$('#ag_titles').addEventListener('change',invalidateOutline);
+$('#seoApplyBtn').addEventListener('click',applyPendingSeo);
+$('#seoUndoBtn').addEventListener('click',undoPendingSeo);
+$('#seoDiscardBtn').addEventListener('click',closeSeoReview);
 $('#postSeoBtn').addEventListener('click',fillSeoFields);
 agLoadSettings();
 
