@@ -245,9 +245,10 @@ dialog h2{font-size:26px}
 .ag-title input{margin-top:3px;accent-color:var(--brand)}
 .ag-title .bad{color:#b3261e}
 #ag_progress{min-height:18px;margin:6px 0}
-#agentDialog{max-width:760px;width:min(94vw,760px)}
-#agentDialog .fieldset{margin-top:14px}
-#agentDialog summary{cursor:pointer;font-weight:600}
+#agentPanel{margin:0 0 16px;padding:12px 14px 14px;border:1px dashed #cdbba0;border-radius:12px;background:rgba(255,255,255,.5)}
+#agentPanel summary{cursor:pointer;font-weight:600}
+#agentPanel .fieldset{margin-top:12px}
+#agentPanel[hidden]{display:none}
 .regen{padding:2px 7px;font-size:12px;line-height:1.4;vertical-align:middle}
 </style>
 </head>
@@ -595,6 +596,54 @@ dialog h2{font-size:26px}
 <dialog id="postEditor">
 <form id="postForm" method="dialog">
 <h2 id="postEditorTitle">Add post</h2>
+<details id="agentPanel" open>
+<summary>✨ Blog Agent — AI se naya blog draft banao</summary>
+<p class="hint">Apni details bharein → <b>1. Generate Outline</b> → title chunein + outline approve karein → <b>2. Write Full Blog</b>. AI hamesha <b>Draft</b> me save karta hai — facts check karke aap Publish karte ho.</p>
+
+<div class="fieldset">
+<h3>Aapki details <span class="hint">(AI isi se blog “aapka” banata hai)</span></h3>
+<label>Focus keyword * <span class="hint">2–5 words — wo line jo log Google pe type karte hain. Har blog ka alag hona chahiye.</span>
+<input id="ag_keyword" maxlength="80" placeholder="how to make portfolio website"></label>
+<label>My Experience Notes * <span class="hint">3–5 points — har line ek point, sirf sachchi baatein. AI inhe blog me kam se kam 2 jagah use karega.</span>
+<textarea id="ag_notes" rows="4" placeholder="My first portfolio took 3 days on plain HTML.&#10;Adding a contact form got me my first freelance query.&#10;I always keep the home page under one screen."></textarea></label>
+<div class="two">
+<label>Target reader * <span class="hint">1 line — ye blog kiske liye hai</span><input id="ag_reader" maxlength="140" placeholder="Beginners who know basic HTML and want their first portfolio"></label>
+<label>Language<select id="ag_lang"><option>English</option><option>Hindi</option><option>Hinglish</option></select></label>
+</div>
+<label>Category<select id="ag_cat">
+<option>Web Development</option><option>Digital Marketing</option><option>SEO</option><option>AI</option><option>Video Editing</option><option>Career</option><option>Case Study</option>
+</select></label>
+</div>
+
+<details class="fieldset" id="ag_settings">
+<summary>⚙ AI Settings (Groq — free tier)</summary>
+<label style="margin-top:10px">API key <span class="hint">sirf is browser ki localStorage me save hoti hai — code/repo me kabhi nahi. Free key: console.groq.com → API Keys</span>
+<input id="ag_key" type="password" autocomplete="off" placeholder="gsk_…"></label>
+<div class="two">
+<label>Model<input id="ag_model" placeholder="openai/gpt-oss-120b"></label>
+<button type="button" class="ghost small" id="ag_keySave" style="align-self:end;margin-bottom:6px">Save key</button>
+</div>
+<p class="hint" id="ag_keyStatus"></p>
+</details>
+
+<div class="actions" style="margin-top:14px">
+<button type="button" id="ag_outlineBtn">1. Generate Outline</button>
+<button type="button" id="ag_writeBtn" disabled>2. Write Full Blog</button>
+</div>
+<p class="hint" id="ag_progress" aria-live="polite"></p>
+
+<div id="ag_outlineBox" hidden style="margin-top:10px">
+<div class="flabel">Title options <span class="hint">ek chunein — 40–65 characters, focus keyword ke saath</span></div>
+<div id="ag_titles" style="margin:8px 0 14px"></div>
+<div class="flabel">Outline <span class="hint">H2:/H3: lines — edit karke approve karein</span></div>
+<textarea id="ag_outline" rows="8" spellcheck="false" placeholder="H2: Main section&#13;H3: Sub point"></textarea>
+<div class="actions" style="margin-top:10px">
+<button type="button" id="ag_approveBtn">✓ Approve → Full blog likho</button>
+</div>
+</div>
+
+<div class="err" id="agentErr" role="alert"></div>
+</details>
 <div class="two">
 <label>Title * <button type="button" class="ghost small regen" data-regen="title" title="AI se title regenerate">↻</button><input id="b_title" maxlength="140" required></label>
 <label>Slug <button type="button" class="ghost small regen" data-regen="slug" title="AI se slug regenerate">↻</button><span class="hint">URL ke liye; khaali chhoden to title se ban jayega</span><input id="b_slug" maxlength="140" placeholder="my-first-post"></label>
@@ -698,56 +747,6 @@ dialog h2{font-size:26px}
 </form>
 </dialog>
 
-<dialog id="agentDialog">
-<form id="agentForm" method="dialog">
-<h2>✨ Blog Agent</h2>
-<p class="hint">Apni details bharein → <b>1. Generate Outline</b> → title chunein + outline approve karein → <b>2. Write Full Blog</b>. AI hamesha <b>Draft</b> me save karta hai — facts check karke aap Publish karte ho.</p>
-
-<div class="fieldset">
-<h3>Aapki details <span class="hint">(AI isi se blog “aapka” banata hai)</span></h3>
-<label>Focus keyword * <span class="hint">2–5 words — wo line jo log Google pe type karte hain. Har blog ka alag hona chahiye.</span>
-<input id="ag_keyword" maxlength="80" placeholder="how to make portfolio website" required></label>
-<label>My Experience Notes * <span class="hint">3–5 points — har line ek point, sirf sachchi baatein. AI inhe blog me kam se kam 2 jagah use karega.</span>
-<textarea id="ag_notes" rows="4" placeholder="My first portfolio took 3 days on plain HTML.&#10;Adding a contact form got me my first freelance query.&#10;I always keep the home page under one screen." required></textarea></label>
-<div class="two">
-<label>Target reader * <span class="hint">1 line — ye blog kiske liye hai</span><input id="ag_reader" maxlength="140" placeholder="Beginners who know basic HTML and want their first portfolio" required></label>
-<label>Language<select id="ag_lang"><option>English</option><option>Hindi</option><option>Hinglish</option></select></label>
-</div>
-<label>Category<select id="ag_cat">
-<option>Web Development</option><option>Digital Marketing</option><option>SEO</option><option>AI</option><option>Video Editing</option><option>Career</option><option>Case Study</option>
-</select></label>
-</div>
-
-<details class="fieldset" id="ag_settings">
-<summary>⚙ AI Settings (Groq — free tier)</summary>
-<label style="margin-top:10px">API key <span class="hint">sirf is browser ki localStorage me save hoti hai — code/repo me kabhi nahi. Free key: console.groq.com → API Keys</span>
-<input id="ag_key" type="password" autocomplete="off" placeholder="gsk_…"></label>
-<div class="two">
-<label>Model<input id="ag_model" placeholder="openai/gpt-oss-120b"></label>
-<button type="button" class="ghost small" id="ag_keySave" style="align-self:end;margin-bottom:6px">Save key</button>
-</div>
-<p class="hint" id="ag_keyStatus"></p>
-</details>
-
-<div class="actions" style="margin-top:14px">
-<button type="button" id="ag_outlineBtn">1. Generate Outline</button>
-<button type="button" id="ag_writeBtn" disabled>2. Write Full Blog</button>
-</div>
-<p class="hint" id="ag_progress" aria-live="polite"></p>
-
-<div id="ag_outlineBox" hidden style="margin-top:10px">
-<div class="flabel">Title options <span class="hint">ek chunein — 40–65 characters, focus keyword ke saath</span></div>
-<div id="ag_titles" style="margin:8px 0 14px"></div>
-<div class="flabel">Outline <span class="hint">H2:/H3: lines — edit karke approve karein</span></div>
-<textarea id="ag_outline" rows="8" spellcheck="false" placeholder="H2: Main section&#13;H3: Sub point"></textarea>
-<div class="actions" style="margin-top:10px">
-<button type="button" id="ag_approveBtn">✓ Approve → Full blog likho</button>
-</div>
-</div>
-
-<div class="err" id="agentErr" role="alert"></div>
-</form>
-</dialog>
 <div id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.106.1" crossorigin="anonymous"></script>
@@ -2160,7 +2159,18 @@ function openPostEditor(p){
   if(typeof updMt==='function')updMt();
   if(typeof updMd==='function')updMd();
   renderChecklist();
-  $('#postEditor').showModal();
+  var ap=$('#agentPanel');
+  if(ap){
+    ap.hidden=!!p;
+    ap.open=!p;
+    if(!p){
+      var ob=$('#ag_outlineBox');if(ob)ob.hidden=true;
+      var wb=$('#ag_writeBtn');if(wb)wb.disabled=true;
+      var rb=$('#ag_approveBtn');if(rb)rb.disabled=false;
+      agErr('');agStatus('');agLoadSettings();
+    }
+  }
+  if(!$('#postEditor').open)$('#postEditor').showModal();
 }
 function toLocalInput(iso){
   try{
@@ -2536,7 +2546,7 @@ function applyAgentDraft(data,inp,chosenTitle){
   if(typeof updMt==='function')updMt();
   if(typeof updMd==='function')updMd();
   renderChecklist();
-  $('#agentDialog').close();
+  var apx=$('#agentPanel');if(apx)apx.open=false;
   var words=stripTagsLike(content).split(/\s+/).filter(Boolean).length;
   if(words<800)toast('AI draft ready \u2014 par sirf '+words+' words (800+ chahiye). Content thoda badha lein.',true);
   else toast('AI draft ready ('+words+' words) \u2014 facts check karke Publish karein.');
@@ -2659,8 +2669,9 @@ async function regenField(kind){
   if(btn)btn.disabled=false;
 }
 function openAgentDialog(){
-  agLoadSettings();agErr('');agStatus('');
-  $('#agentDialog').showModal();
+  openPostEditor(null);
+  var ap=$('#agentPanel');
+  if(ap){ap.hidden=false;ap.open=true;try{ap.scrollIntoView({block:'start'})}catch(e){}}
 }
 $('#agentOpenBtn').addEventListener('click',openAgentDialog);
 $('#ag_keySave').addEventListener('click',function(){
