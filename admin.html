@@ -505,7 +505,7 @@ dialog h2{font-size:26px}
 
 <!-- ============ BLOG ============ -->
 <div id="tab-blog" hidden>
-<div class="bar"><h2>Blog posts</h2><input id="postSearch" type="search" placeholder="Search posts…" aria-label="Search posts"><button class="ghost" id="refreshPosts">Refresh</button><button type="button" class="ghost" id="agentOpenBtn">✨ Blog Agent</button><button id="addPostBtn">+ Add post</button></div>
+<div class="bar"><h2>Blog posts</h2><input id="postSearch" type="search" placeholder="Search posts…" aria-label="Search posts"><button class="ghost" id="refreshPosts">Refresh</button><button id="addPostBtn">+ Add post</button></div>
 <p class="hint" style="margin-top:-8px">Posts website par <b>/blog</b> par dikhte hain. Draft posts website par nahi dikhte. Har post baad me edit, publish/unpublish ya delete ho sakta hai.</p>
 <div class="list" id="postList"></div>
 </div>
@@ -2675,11 +2675,10 @@ async function regenField(kind){
   if(btn)btn.disabled=false;
 }
 function openAgentDialog(){
-  openPostEditor(null);
   var ap=$('#agentPanel');
   if(ap){ap.hidden=false;ap.open=true;try{ap.scrollIntoView({block:'start'})}catch(e){}}
+  var d=$('#ag_settings');if(d)d.open=true;
 }
-$('#agentOpenBtn').addEventListener('click',openAgentDialog);
 $('#ag_keySave').addEventListener('click',function(){
   AG.key=$('#ag_key').value.trim();
   AG.model=$('#ag_model').value.trim()||'openai/gpt-oss-120b';
