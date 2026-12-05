@@ -785,7 +785,13 @@ $('#loginForm').addEventListener('submit',async function(e){
   e.preventDefault();if(!loginReady)return;var b=$('#loginBtn');$('#loginErr').textContent='';b.disabled=true;b.textContent='Logging in…';
   var r=await sb.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#password').value});
   b.disabled=false;b.textContent='Log in';
-  if(r.error){$('#loginErr').textContent='Wrong email or password.';}
+  if(r.error){
+    var em=(r.error.message||'')+' '+(r.error.error_description||'')+' '+(r.error.error_code||'');
+    if(/email_not_confirmed|not confirmed/i.test(em))$('#loginErr').textContent='Email abhi confirm nahi hua. Supabase Dashboard → Authentication → Users → is user par "Confirm" karein (ya Email provider me "Confirm email" band karein), phir dobara login karein.';
+    else if(/invalid_credentials|Invalid login credentials|invalid_grant/i.test(em))$('#loginErr').textContent='Galat email ya password. Password bhool gaye to Dashboard → Authentication → Users me naya user banayein.';
+    else if(/rate|too many/i.test(em))$('#loginErr').textContent='Bahut zyada attempts — 1 minute baad try karein.';
+    else $('#loginErr').textContent='Login fail: '+(r.error.message||'unknown error');
+  }
   else{$('#password').value='';enter(r.data.session)}
 });
 $('#logout').addEventListener('click',async function(){await sb.auth.signOut({scope:'local'});leave()});
