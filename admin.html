@@ -2199,7 +2199,7 @@ function saveBlogAutosave(){
   if(!$('#postEditor').open)return;
   try{
     localStorage.setItem(BLOG_DRAFT_KEY,JSON.stringify(blogEditorSnapshot()));
-    $('#postAutosaveStatus').textContent='Form is browser me auto-saved hai (API key include nahi hoti).';
+    $('#postAutosaveStatus').textContent='Draft auto-saved ✓ '+new Date().toLocaleTimeString();
   }catch(error){
     $('#postAutosaveStatus').textContent='Auto-save unavailable — browser storage full/blocked hai; Save draft dabayein.';
   }
@@ -2630,7 +2630,8 @@ async function requestAI(messages){
     if(proxy){
       var proxyData=null;try{proxyData=await proxy.json()}catch(e){}
       var proxyError=aiError(proxy.status,proxyData);
-      if(AG.key&&(proxyError.code==='missing_server_key'||proxy.status===404))return requestGroqDirect(body);
+      var proxyFallback={'missing_server_key':1,'missing_admin_email':1,'auth_unavailable':1,'unauthorized':1,'forbidden':1,'timeout':1,'upstream_unavailable':1};
+      if(AG.key&&(proxyFallback[proxyError.code]||proxy.status===404||proxy.status>=502))return requestGroqDirect(body);
       throw proxyError;
     }
   }
