@@ -29,7 +29,8 @@ button.small{padding:6px 12px;font-size:14px}
 button.danger{border-color:var(--bad);color:var(--bad);background:transparent}
 button.danger:hover{background:var(--bad);color:#fff}
 button:disabled{opacity:.55;cursor:default}
-label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+label{display:block;font-size:14px;font-weight:500}
+label>input,label>textarea,label>select{display:block;margin-top:6px}
 input,textarea,select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid #cbb99f;background:#fff;width:100%;color:var(--ink)}
 textarea{resize:vertical}
 .hint{font-weight:400;color:var(--mute);font-size:13px}
@@ -234,8 +235,9 @@ dialog h2{font-size:26px}
 .faq-acts{display:flex;gap:6px;justify-content:flex-end}
 .slug-preview{font-size:13px;color:var(--mute);word-break:break-all}
 .slug-preview b{color:var(--brand);font-weight:500}
-.chk{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:14px;cursor:pointer}
-.chk input{margin-top:3px;accent-color:#1c7c3a}
+.chk{display:flex;flex-direction:row;gap:8px;align-items:flex-start;margin:8px 0;font-size:14px;cursor:pointer;width:auto}
+.chk input{width:auto;flex:none;margin-top:3px;accent-color:#1c7c3a}
+.chk span{display:block;min-width:0}
 .checklist{list-style:none;margin:8px 0 0;padding:0;font-size:13.5px}
 .checklist li{padding:6px 10px;border-radius:8px;margin-bottom:5px;background:#f6f1e9;color:#8a4b1f}
 .checklist li.ok{background:#e7f6ea;color:#1c7c3a}
@@ -251,7 +253,7 @@ dialog h2{font-size:26px}
 #agentPanel summary{cursor:pointer;font-weight:600}
 #agentPanel .fieldset{margin-top:12px}
 #agentPanel[hidden]{display:none}
-.regen{padding:2px 7px;font-size:12px;line-height:1.4;vertical-align:middle}
+.regen{padding:2px 7px;font-size:12px;line-height:1.4;vertical-align:middle;width:auto;margin-left:6px;flex:none}
 .ai-busy:before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;animation:ai-spin .7s linear infinite}
 @keyframes ai-spin{to{transform:rotate(360deg)}}
 .outline-section{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:8px 0;padding:10px;background:#fff;border:1px solid var(--line);border-radius:8px}
@@ -607,7 +609,8 @@ dialog h2{font-size:26px}
 </dialog>
 <dialog id="postEditor">
 <form id="postForm" method="dialog">
-<h2 id="postEditorTitle">Add post</h2>
+<h2 id="postEditorTitle">New post</h2>
+<p class="hint" id="restoreNotice" hidden>Recovered unsaved post — ye draft is browser me auto-save hua tha. <button type="button" class="ghost small" id="restoreDiscardBtn">Discard</button></p>
 <details id="agentPanel" open>
 <summary>✨ Blog Agent — AI se naya blog draft banao</summary>
 <p class="hint">Apni details bharein → <b>1. Generate Outline</b> → title chunein + outline approve karein → <b>2. Write Full Blog</b>. AI hamesha <b>Draft</b> me save karta hai — facts check karke aap Publish karte ho.</p>
@@ -632,10 +635,14 @@ dialog h2{font-size:26px}
 <label style="margin-top:10px">Optional Groq API key <span class="hint"><b>Warning:</b> localStorage key is browser me saved hai aur is browser ke scripts/extensions ise padh sakte hain. Vercel par safer option: Environment Variables me <code>GROQ_API_KEY</code> set karein. Free key: console.groq.com → API Keys</span>
 <input id="ag_key" type="password" autocomplete="off" placeholder="gsk_…"></label>
 <div class="two">
-<label>Model<input id="ag_model" list="ag_models" placeholder="openai/gpt-oss-120b"><datalist id="ag_models"><option value="openai/gpt-oss-120b"><option value="llama-3.3-70b-versatile"></datalist></label>
+<label>Model<select id="ag_model"><option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (default)</option><option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option></select></label>
 <button type="button" class="ghost small" id="ag_keySave" style="align-self:end;margin-bottom:6px">Save key</button>
 </div>
 <p class="hint" id="ag_keyStatus"></p>
+<div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap">
+<button type="button" class="ghost small" id="ag_testBtn">Test AI connection</button>
+<span class="hint" id="ag_testStatus" aria-live="polite"></span>
+</div>
 </details>
 
 <div class="actions" style="margin-top:14px">
@@ -2247,6 +2254,10 @@ function restoreBlogAutosave(){
   $('#ag_writeBtn').disabled=!AG.outlineApproved;
   drawCover();renderFaqEditor();renderFacts();updateSlugPrev();syncStatusBtn();
   updMt();updMd();
+  $('#b_keyword').value=$('#b_keyword').value||agent.keyword||'';$('#ag_keyword').value=$('#b_keyword').value;
+  $('#b_reader').value=$('#b_reader').value||agent.reader||'';$('#ag_reader').value=$('#b_reader').value;
+  var nv=$('#b_notes').value||agent.notes||'';$('#b_notes').value=nv;$('#ag_notes').value=nv;
+  renderChecklist();
   $('#postAutosaveStatus').textContent='Unsaved form restored from this browser.';
   return true;
 }
@@ -2259,7 +2270,8 @@ function openPostEditor(p,skipRestore){
   slugTouched=!!(p&&p.slug);
   $('#postEditorErr').textContent='';
   $('#postAutosaveStatus').textContent='';
-  $('#postEditorTitle').textContent=p?'Edit post':'Add post';
+  $('#postEditorTitle').textContent=p?'Edit post':'New post';
+  var rn0=$('#restoreNotice');if(rn0)rn0.hidden=true;
   $('#b_title').value=p?p.title||'':'';
   $('#b_slug').value=p?p.slug||'':'';
   $('#b_category').value=(p&&p.category)||'';
@@ -2298,7 +2310,7 @@ function openPostEditor(p,skipRestore){
   if(typeof updMd==='function')updMd();
   var restored=!p&&!skipRestore&&restoreBlogAutosave();
   if(restored){
-    $('#postEditorTitle').textContent=editingPost?'Recovered unsaved edit':'Recovered unsaved post';
+    var rn=$('#restoreNotice');if(rn)rn.hidden=false;
     fillCatDatalist();renderFaqEditor();renderFacts();drawCover();updateSlugPrev();syncStatusBtn();
     if(typeof updMt==='function')updMt();
     if(typeof updMd==='function')updMd();
@@ -2473,6 +2485,14 @@ $('#b_factNew').addEventListener('keydown',function(e){
 });
 $('#checkBlogBtn').addEventListener('click',function(){renderChecklist();toast('Checklist update ho gayi')});
 $('#postForm').addEventListener('input',function(){renderChecklist();scheduleBlogAutosave()});
+function syncAgentPair(aSel,bSel){
+  var a=$(aSel),b=$(bSel);if(!a||!b)return;
+  a.addEventListener('input',function(){if(b.value!==a.value){b.value=a.value;renderChecklist();scheduleBlogAutosave()}});
+  b.addEventListener('input',function(){if(a.value!==b.value){a.value=b.value;scheduleBlogAutosave()}});
+}
+syncAgentPair('#ag_keyword','#b_keyword');
+syncAgentPair('#ag_reader','#b_reader');
+syncAgentPair('#ag_notes','#b_notes');
 $('#postForm').addEventListener('change',function(){renderChecklist();scheduleBlogAutosave()});
 $('#postForm').addEventListener('click',function(e){
   var b=e.target&&e.target.closest?e.target.closest('[data-regen]'):null;
@@ -2533,6 +2553,12 @@ rteFile.addEventListener('change',async function(e){
   $('#rteImgFile').disabled=false;e.target.value='';
 });
 $('#addPostBtn').addEventListener('click',function(){openPostEditor(null)});
+$('#restoreDiscardBtn').addEventListener('click',function(){
+  clearBlogAutosave();
+  var rn=$('#restoreNotice');if(rn)rn.hidden=true;
+  openPostEditor(null,true);
+  toast('Recovered draft discard — fresh New post khula.');
+});
 $('#postCancelBtn').addEventListener('click',function(){$('#postEditor').close()});
 $('#refreshPosts').addEventListener('click',loadPosts);
 $('#postSearch').addEventListener('input',function(){postFilter=this.value;renderPosts()});
@@ -2550,7 +2576,7 @@ var updMd=bindCount('#b_metaDesc','#b_mdCount',160);
 ======================================================= */
 var AG={
   key:'',
-  model:'openai/gpt-oss-120b',
+  model:'llama-3.3-70b-versatile',
   titles:[],
   outline:[],
   faqQuestions:[],
@@ -2559,17 +2585,25 @@ var AG={
 };
 try{
   AG.key=localStorage.getItem('naincyGroqKey')||'';
-  AG.model=localStorage.getItem('naincyGroqModel')||'openai/gpt-oss-120b';
+  AG.model=localStorage.getItem('naincyGroqModel')||'llama-3.3-70b-versatile';
 }catch(e){
   AG.key='';
-  AG.model='openai/gpt-oss-120b';
+  AG.model='llama-3.3-70b-versatile';
 }
 function agStatus(m){var el=$('#ag_progress');if(el)el.textContent=m||''}
-function agErr(m){var el=$('#agentErr');if(el)el.textContent=m||''}
+function agErr(m){
+  var el=$('#agentErr');if(!el)return;
+  el.textContent=m||'';
+  if(m){try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}toast(m,true)}
+}
 function agMsg(e){return e&&e.message?e.message:nice(e)}
 function agLoadSettings(){
   var k=$('#ag_key'),m=$('#ag_model');if(!k)return;
-  k.value=AG.key;m.value=AG.model;
+  k.value=AG.key;
+  if(m){
+    m.value=AG.model;
+    if(m.selectedIndex<0){AG.model='llama-3.3-70b-versatile';m.value=AG.model;try{localStorage.setItem('naincyGroqModel',AG.model)}catch(e){}}
+  }
   var st=$('#ag_keyStatus');
   if(st){
     if(AG.key)st.textContent='\u2713 Key is browser me saved (repo me kabhi nahi)';
@@ -2606,8 +2640,22 @@ function aiError(status,data){
   else if(status>=500)e.message=message||'Groq se connection nahi ho paaya — thodi der baad try karein.';
   return e;
 }
+function aiBody(messages){return {model:AG.model,messages:messages,temperature:0.7,max_tokens:12000,response_format:{type:'json_object'}}}
 async function requestAI(messages){
-  var body={model:AG.model,messages:messages,temperature:0.7,max_tokens:12000,response_format:{type:'json_object'}};
+  try{return await requestAIFrom(aiBody(messages))}
+  catch(error){
+    var st=error&&error.status;
+    if((st===400||st===404)&&AG.model!=='llama-3.3-70b-versatile'){
+      AG.model='llama-3.3-70b-versatile';
+      var sel=$('#ag_model');if(sel)sel.value=AG.model;
+      try{localStorage.setItem('naincyGroqModel',AG.model)}catch(e){}
+      toast('Model error (HTTP '+st+') — llama-3.3-70b-versatile par auto-retry…');
+      return requestAIFrom(aiBody(messages));
+    }
+    throw error;
+  }
+}
+async function requestAIFrom(body){
   var session=null;
   try{
     var sessionResult=await sb.auth.getSession();
@@ -2782,6 +2830,7 @@ async function agentGenerateOutline(){
     $('#ag_approveBtn').disabled=false;
     scheduleBlogAutosave();
     agStatus('Outline ready ✓ — title chunein, outline/FAQs edit karein, phir Approve outline dabayein.');
+    toast('Outline ready ✓ — 5 titles + outline + FAQs aa gaye.');
   }catch(e){agErr(agMsg(e));agStatus('')}
   finally{
     btn.disabled=false;btn.classList.remove('ai-busy');btn.textContent=old;
@@ -2823,7 +2872,7 @@ function applyAgentDraft(data,inp,chosenTitle){
   $('#b_lang').value=inp.language;
   $('#b_keyword').value=inp.keyword;
   $('#b_reader').value=inp.reader;
-  $('#b_notes').value=inp.notes.join('\n');
+  $('#b_notes').value=inp.notes.join('\n');$('#ag_notes').value=$('#b_notes').value;
   $('#b_excerpt').value=String(data.excerpt||'').slice(0,200);
   $('#b_metaTitle').value=String(data.meta_title||'').slice(0,60);
   $('#b_metaDesc').value=String(data.meta_description||'').slice(0,160);
@@ -2865,6 +2914,7 @@ async function agentWriteFull(){
     var data=await agentCall([{role:'system',content:sys},{role:'user',content:user}]);
     applyAgentDraft(data,inp,checked.value);
     agStatus('Draft ready ✓ — facts check karke Save draft karein.');
+    toast('Blog draft ready ✓ — Title, Slug, Content, Tags, Meta, FAQs, Facts sab bhar gaye (Draft).');
   }catch(e){agErr(agMsg(e));agStatus('')}
   finally{
     btn.disabled=!AG.outlineApproved;btn.classList.remove('ai-busy');btn.textContent=old;
@@ -2987,7 +3037,7 @@ async function fillSeoFields(){
       {role:'system',content:seoSystem()},
       {role:'user',content:seoUser('Improve all SEO fields at once. Return JSON: {"title":"...","slug":"...","meta_title":"...","meta_description":"...","excerpt":"...","tags":["..."],"image_alt":"...","faqs":[{"q":"","a":""}],"facts_to_check":[{"fact":""}],"keyword_placement_suggestions":["..."]}. Include title only if it can meet 40-65 chars while preserving meaning; meta description must be 140-160 chars. Do not rewrite the blog content.')}
     ]);
-    showSeoReview(data);$('#postEditorErr').textContent='';
+    showSeoReview(data);$('#postEditorErr').textContent='';toast('SEO suggestions ready ✓ — Apply se pehle diff dekhein.');
   }catch(e){$('#postEditorErr').textContent=agMsg(e)}
   finally{btn.disabled=false;btn.classList.remove('ai-busy');btn.textContent=old}
 }
@@ -3022,7 +3072,7 @@ async function regenField(kind){
     if(kind==='meta_title')updMt();
     if(kind==='meta_description')updMd();
     renderChecklist();scheduleBlogAutosave();toast('Field regenerate ho gaya.');
-  }catch(e){$('#postEditorErr').textContent=agMsg(e)}
+  }catch(e){var em=agMsg(e);$('#postEditorErr').textContent=em;toast(em,true)}
   finally{if(btn){btn.disabled=false;btn.classList.remove('ai-busy');if(old)btn.textContent=old}}
 }
 function openAgentDialog(){
@@ -3032,7 +3082,7 @@ function openAgentDialog(){
 }
 $('#ag_keySave').addEventListener('click',function(){
   AG.key=$('#ag_key').value.trim();
-  AG.model=$('#ag_model').value.trim()||'openai/gpt-oss-120b';
+  AG.model=$('#ag_model').value||'llama-3.3-70b-versatile';
   try{
     localStorage.setItem('naincyGroqKey',AG.key);
     localStorage.setItem('naincyGroqModel',AG.model);
@@ -3047,6 +3097,25 @@ $('#ag_keySave').addEventListener('click',function(){
   agLoadSettings();
   agErr('');
   toast(AG.key?'Groq key saved (sirf is browser me)':'Key hata di gayi');
+});
+$('#ag_testBtn').addEventListener('click',async function(){
+  var btn=this,old=btn.textContent,status=$('#ag_testStatus');
+  AG.key=$('#ag_key').value.trim();
+  if($('#ag_model'))AG.model=$('#ag_model').value||AG.model;
+  btn.disabled=true;btn.classList.add('ai-busy');btn.textContent='Testing…';
+  if(status){status.textContent='';status.style.color=''}
+  try{
+    var r=await requestAI([{role:'user',content:'Reply with only this JSON object and nothing else: {"ok":true}'}]);
+    var t=r&&r.choices&&r.choices[0]&&r.choices[0].message&&r.choices[0].message.content||'';
+    if(!t)throw new Error('AI se khaali response mila.');
+    if(status){status.style.color='#1c7c3a';status.textContent='Connected ✓ ('+AG.model+')'}
+  }catch(e){
+    var msg=agMsg(e);
+    if(status){status.style.color='#b3261e';status.textContent='Fail: '+msg+((e&&e.status)?' (HTTP '+e.status+(e.code?' '+e.code:'')+')':'')}
+    toast(msg,true);
+  }finally{
+    btn.disabled=false;btn.classList.remove('ai-busy');btn.textContent=old;
+  }
 });
 $('#ag_outlineBtn').addEventListener('click',agentGenerateOutline);
 $('#ag_approveBtn').addEventListener('click',approveAgentOutline);
