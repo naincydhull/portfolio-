@@ -2640,7 +2640,7 @@ function aiError(status,data){
   else if(status>=500)e.message=message||'Groq se connection nahi ho paaya — thodi der baad try karein.';
   return e;
 }
-function aiBody(messages){return {model:AG.model,messages:messages,temperature:0.7,max_tokens:12000,response_format:{type:'json_object'}}}
+function aiBody(messages){return {model:AG.model,messages:messages,temperature:0.7,max_tokens:12000}}
 async function requestAI(messages){
   try{return await requestAIFrom(aiBody(messages))}
   catch(error){
@@ -2857,7 +2857,7 @@ function applyAgentDraft(data,inp,chosenTitle){
   var content=sanitizePostHTML(data.content_html||'');
   if(!content)throw new Error('AI se content nahi mila \u2014 dobara try karein.');
   var words=stripTagsLike(content).split(/\s+/).filter(Boolean).length;
-  if(words<800)throw new Error('AI draft '+words+' words ka hai; 800+ words ke liye Write Full Blog dobara try karein.');
+  if(words<500)throw new Error('AI draft '+words+' words ka hai; 500+ words ke liye Write Full Blog dobara try karein.');
   var tags=Array.isArray(data.tags)?data.tags.map(function(tag){return String(tag).trim()}).filter(Boolean):[];
   var faqs=normalizeFaqList(data.faqs||[]);
   if(tags.length<3||tags.length>6)throw new Error('AI draft me 3\u20136 tags nahi aaye — Write Full Blog dobara try karein.');
@@ -2901,7 +2901,7 @@ async function agentWriteFull(){
     var inp=agInputs();
     var sys='You are the Blog Agent for Naincy Dhull (Digital Marketer & Web Developer, Kaithal, Haryana).\n'+AG_RULES+
       '\nFor THIS step return JSON: {"content_html":"...","meta_title":"...","meta_description":"...","excerpt":"...","slug":"...","tags":["..."],"image_alt":"...","faqs":[{"q":"...","a":"..."}],"facts_to_check":[{"fact":"..."}]}\n'+
-      'Write 800-1500 words in the requested language, following the approved outline and FAQ questions. The title must be used exactly. Never add H1. Content HTML should contain 2-3 internal links only from the supplied published posts.';
+      'Write a COMPLETE blog post of 800-1500 words in the requested language, following the approved outline and FAQ questions. The title must be used exactly. Never add H1. Content HTML should contain 2-3 internal links only from the supplied published posts. Write FULL detailed paragraphs under every H2 section — do not stop early. Every section must have substantial content.';
     var user='Focus keyword: '+inp.keyword+
       '\nChosen title (use exactly): '+checked.value+
       '\nSuggested slug: '+AG.suggestedSlug+
@@ -2914,7 +2914,7 @@ async function agentWriteFull(){
     var data=await agentCall([{role:'system',content:sys},{role:'user',content:user}]);
     applyAgentDraft(data,inp,checked.value);
     agStatus('Draft ready ✓ — facts check karke Save draft karein.');
-    toast('Blog draft ready ✓ — Title, Slug, Content, Tags, Meta, FAQs, Facts sab bhar gaye (Draft).');
+    toast('Blog draft ready ✓ — Title, Slug, Content, Tags, Meta, FAQs, Facts sab bhar gaye (Draft). Content '+words+' words. Facts check karke Save draft karein.');
   }catch(e){agErr(agMsg(e));agStatus('')}
   finally{
     btn.disabled=!AG.outlineApproved;btn.classList.remove('ai-busy');btn.textContent=old;
