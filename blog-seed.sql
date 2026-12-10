@@ -39,7 +39,7 @@ values (
 </ul>
 <p>The shop is still a shop. The website simply gives it a second door, one that stays open at midnight, when a customer searches for a cosmetic shop in Kaithal and finds nothing. That silence is what a small website fixes. It does not replace the counter or the customer who walks in every morning. It makes sure the shop can also be found by someone who has never visited the market before.</p>
 $$,
-  null, null,
+  'https://live.staticflickr.com/52/139428878_6b17b1426a_b.jpg', null,
   'Case Study',
   'Naincy Dhull',
   array['cosmetic shop','local business','web development','kaithal','small shop','online presence'],
@@ -95,7 +95,7 @@ values (
 <p>Photos count as details too. Use real pictures of your shop rather than a stock image, and update them when the front changes. A customer who arrives expecting a different shop than the one in the photo stops trusting every other detail as well.</p>
 <p>SEO is slow and unglamorous. A profile completed today, a title tag fixed this week, a review asked for tomorrow. Done for a few months, those small tasks are the difference between a shop that is easy to find and a shop that is invisible online.</p>
 $$,
-  null, null,
+  'https://live.staticflickr.com/8364/8424446717_0a9cefa0e6_b.jpg', null,
   'SEO',
   'Naincy Dhull',
   array['seo','local seo','google','small business','search ranking','shop owners'],
@@ -149,7 +149,7 @@ values (
 <p>The result is not that I do less thinking. It is that more of my thinking goes into the parts that were always worth the most: what the site should say, how it should feel, and whether it actually helps the person who opens it.</p>
 <p>Tools change every few months, so I keep the loop itself. Whatever the newest model is, it still needs a clear plan, a person reading every line, and a final click-through on a real phone. That is the part that does not get automated.</p>
 $$,
-  null, null,
+  'https://live.staticflickr.com/5487/31347695101_c1700b6e91_b.jpg', null,
   'AI Tools',
   'Naincy Dhull',
   array['ai tools','web development','productivity','workflow','automation','web design'],
@@ -207,7 +207,7 @@ values (
 <p>You do not need to be a developer to have one. A simple, fast page with correct details is worth more than a heavy site you are afraid to update. Build it small, publish it, then improve it after every project you finish.</p>
 <p>Your career is a long series of people deciding whether to trust you. A portfolio site is the cheapest, clearest way to give them a reason.</p>
 $$,
-  null, null,
+  'https://live.staticflickr.com/3609/3613927562_24dd65baa6_b.jpg', null,
   'Career',
   'Naincy Dhull',
   array['portfolio','career','personal brand','web development','job search','digital marketing'],
@@ -263,7 +263,7 @@ values (
 <p>Write down what you spent and what came back, even roughly. After two or three months you will know which channel deserves more and which one you can drop. Most local businesses waste money by restarting every campaign instead of continuing the one that was already working.</p>
 <p>Marketing for a local business is a marathon of small tasks. The profile stays complete, the hours stay updated, the reviews keep arriving, the posts keep coming. Do that for six months and you will be easier to find than nearly every competitor who started and stopped.</p>
 $$,
-  null, null,
+  'https://live.staticflickr.com/8187/8107134068_3bda32920a_b.jpg', null,
   'Digital Marketing',
   'Naincy Dhull',
   array['digital marketing','local business','social media','seo','online presence','marketing plan'],
@@ -321,7 +321,7 @@ values (
 <p>Getting your name on Google is not a trick. It is the slow, boring work of making a few good pages that clearly belong to you — and then letting the search engine do what it does.</p>
 <p>Search your name once a month from a private browser window. Note what appears on the first page, fix the worst offenders, and add one new page when you can. Within a few months the results start to look deliberate rather than accidental.</p>
 $$,
-  null, null,
+  'https://live.staticflickr.com/2783/4375773612_8da06e8a2e_b.jpg', null,
   'SEO',
   'Naincy Dhull',
   array['google','personal branding','seo','online presence','name search','digital footprint'],
@@ -375,7 +375,7 @@ values (
 <p>Open the site without logging in and submit the form. Check that the row appears in the dashboard, that a failed request shows a sensible message, and that an anonymous visitor cannot select rows they should not see.</p>
 <p>That is the whole idea: static pages stay fast, and a small database quietly remembers what visitors send you. Once the pattern clicks, the same steps work for bookings, enquiries, or any simple list you want to manage without touching code again.</p>
 $$,
-  null, null,
+  'https://live.staticflickr.com/47/187615118_8111cd03d4.jpg', null,
   'Web Development',
   'Naincy Dhull',
   array['supabase','database','static website','web development','javascript','forms'],
