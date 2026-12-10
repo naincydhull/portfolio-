@@ -167,8 +167,8 @@ async function generatePost(existing) {
     'You are the Blog Agent for Naincy Dhull (Digital Marketer & Web Developer, Kaithal, Haryana). His portfolio blog.\n' +
     RULES +
     '\nFor THIS step return ONE complete JSON post as:\n' +
-    '{"topic":"...","title":"...","slug":"...","excerpt":"...","content_html":"...","category":"...","focus_keyword":"...","target_reader":"...","language":"English","tags":["..."],"meta_title":"...","meta_description":"...","image_alt":"...","faqs":[{"q":"...","a":"..."}],"facts_to_check":["..."]}\n' +
-    'Choose ONE new topic yourself. Do not reuse any existing title or slug.';
+    '{"topic":"...","title":"...","slug":"...","excerpt":"...","content_html":"...","category":"...","focus_keyword":"...","target_reader":"...","language":"English","tags":["..."],"meta_title":"...","meta_description":"...","image_alt":"...","image_keyword":"2-4 word English photo phrase matching this topic","faqs":[{"q":"...","a":"..."}],"facts_to_check":["..."]}\n' +
+    'Choose ONE new topic yourself. Do not reuse any existing title or slug. image_keyword must describe a real-world photo that fits the topic (e.g. "laptop analytics dashboard", "small shop storefront", "smartphone social media").';
 
   var user =
     'Existing posts (topic and slug must be DIFFERENT from these):\n' +
@@ -234,12 +234,22 @@ async function generatePost(existing) {
   }
 
   var now = new Date().toISOString();
+  var imageKeyword = String(data.image_keyword || data.topic || title)
+    .toLowerCase()
+    .replace(/[^a-z0-9\s,-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .slice(0, 5)
+    .join(' ');
+  var coverUrl = await resolveCoverImage(imageKeyword, slug);
+
   var payload = {
     slug: slug,
     title: title || 'Untitled',
     excerpt: String(data.excerpt || '').trim().slice(0, 200) || stripTags(content).slice(0, 180),
     content: content,
-    cover_url: pickCover(slug),
+    cover_url: coverUrl,
     image_alt: String(data.image_alt || '').trim().slice(0, 140) || title,
     category: String(data.category || '').trim().slice(0, 60) || 'Guides',
     author_name: 'Naincy Dhull',
@@ -260,21 +270,55 @@ async function generatePost(existing) {
     updated_at: now
   };
 
-  return { payload: payload, model: model, words: words, topic: String(data.topic || title) };
+  return { payload: payload, model: model, words: words, topic: String(data.topic || title), image_keyword: imageKeyword, cover_url: coverUrl };
 }
 
-var COVER_POOL = [
-  '/og-image.jpg',
-  '/images/blog-cover-local-seo-explained.png',
-  '/images/hero-photo.webp',
-  '/images/about-photo.webp'
-];
+function safeHttpUrl(u) {
+  var s = String(u || '').trim();
+  if (/^https?:\/\//i.test(s)) return s;
+  return '';
+}
 
-function pickCover(slug) {
+async function resolveCoverImage(keyword, slug) {
+  var kw = String(keyword || '').trim().replace(/\s+/g, '+').slice(0, 60);
+  var localFallback = '/og-image.jpg';
+
+  if (kw) {
+    try {
+      var r = await fetch(
+        'https://api.openverse.org/v1/images/?q=' + encodeURIComponent(kw) +
+        '&page_size=6&license_type=commercial&mature=false&extension=jpg,png,jpeg,webp',
+        { signal: AbortSignal.timeout(8000), headers: { Accept: 'application/json' } }
+      );
+      if (r.ok) {
+        var data = await r.json();
+        var results = Array.isArray(data && data.results) ? data.results : [];
+        for (var i = 0; i < results.length; i++) {
+          var u = safeHttpUrl(results[i] && (results[i].url || results[i].thumbnail));
+          if (u) return u;
+        }
+      }
+    } catch (e) { /* fall through */ }
+
+    try {
+      var flickr = 'https://loremflickr.com/1200/630/' + encodeURIComponent(kw.replace(/\s+/g, ',')) + '?lock=' +
+        Math.abs(hashStr(String(slug || kw))) % 100000;
+      var head = await fetch(flickr, { method: 'HEAD', signal: AbortSignal.timeout(6000), redirect: 'follow' });
+      if (head.ok) {
+        var loc = head.headers.get('location') || flickr;
+        var finalUrl = safeHttpUrl(loc) || safeHttpUrl(flickr);
+        if (finalUrl) return finalUrl;
+      }
+    } catch (e) { /* fall through */ }
+  }
+
+  return localFallback;
+}
+
+function hashStr(s) {
   var h = 0;
-  var s = String(slug || '');
   for (var i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) >>> 0;
-  return COVER_POOL[h % COVER_POOL.length];
+  return h | 0;
 }
 
 module.exports = async function (req, res) {
@@ -346,6 +390,8 @@ module.exports = async function (req, res) {
       topic: generated.topic,
       words: generated.words,
       model: generated.model,
+      image_keyword: generated.image_keyword,
+      cover_url: generated.cover_url,
       status: 'draft',
       message: 'Weekly AI draft created. Review it in Admin → Blog, then Publish.'
     });
