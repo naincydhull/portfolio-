@@ -239,7 +239,7 @@ async function generatePost(existing) {
     title: title || 'Untitled',
     excerpt: String(data.excerpt || '').trim().slice(0, 200) || stripTags(content).slice(0, 180),
     content: content,
-    cover_url: null,
+    cover_url: pickCover(slug),
     image_alt: String(data.image_alt || '').trim().slice(0, 140) || title,
     category: String(data.category || '').trim().slice(0, 60) || 'Guides',
     author_name: 'Naincy Dhull',
@@ -261,6 +261,20 @@ async function generatePost(existing) {
   };
 
   return { payload: payload, model: model, words: words, topic: String(data.topic || title) };
+}
+
+var COVER_POOL = [
+  '/og-image.jpg',
+  '/images/blog-cover-local-seo-explained.png',
+  '/images/hero-photo.webp',
+  '/images/about-photo.webp'
+];
+
+function pickCover(slug) {
+  var h = 0;
+  var s = String(slug || '');
+  for (var i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) >>> 0;
+  return COVER_POOL[h % COVER_POOL.length];
 }
 
 module.exports = async function (req, res) {

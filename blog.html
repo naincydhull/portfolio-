@@ -480,11 +480,10 @@ function makeCard(p){
   var a=document.createElement('a');
   a.className='post-card';
   a.href=postHref(p.slug);
-  if(p.cover_url){
-    var im=document.createElement('img');
-    im.className='post-cover';im.src=p.cover_url;im.alt=p.image_alt||p.title||'';im.loading='lazy';
-    a.appendChild(im);
-  }
+  var coverSrc=absUrl(p.cover_url)||BASE+'/og-image.jpg';
+  var im=document.createElement('img');
+  im.className='post-cover';im.src=coverSrc;im.alt=p.image_alt||p.title||'';im.loading='lazy';
+  a.appendChild(im);
   var body=document.createElement('div');body.className='pc-body';
   var meta=document.createElement('div');meta.className='pc-meta';
   var cat=String(p.category||'').trim();
@@ -556,8 +555,10 @@ function showPost(p){
   var ex=q('postExcerpt');
   if(p.excerpt){ex.textContent=p.excerpt;ex.hidden=false}else{ex.textContent='';ex.hidden=true}
   var cover=q('postCover');
-  if(p.cover_url){cover.src=p.cover_url;cover.alt=p.image_alt||p.title||'';cover.hidden=false}
-  else{cover.hidden=true;cover.removeAttribute('src')}
+  cover.src=absUrl(p.cover_url)||BASE+'/og-image.jpg';
+  cover.alt=p.image_alt||p.title||'';
+  cover.hidden=false;
+  delete cover.dataset.ph;
   var ab=q('authorBox');
   if(ab){
     q('authorBoxName').textContent=p.author_name||'Naincy Dhull';
