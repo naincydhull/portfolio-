@@ -279,11 +279,21 @@ module.exports = async function (req, res) {
   }
 
   var serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  var envDebug = {
+    CRON_SECRET: !!process.env.CRON_SECRET,
+    SUPABASE_SERVICE_ROLE_KEY: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
+    GROQ_API_KEY: !!process.env.GROQ_API_KEY,
+    GROQ_API_KEY_len: process.env.GROQ_API_KEY ? String(process.env.GROQ_API_KEY).length : 0,
+    GROQ_API_KEY_prefix: process.env.GROQ_API_KEY ? String(process.env.GROQ_API_KEY).slice(0, 4) : ''
+  };
+  if (req.query && (req.query.debug === '1' || req.query.debug === 'true')) {
+    return res.status(200).json({ ok: true, debug_env: envDebug });
+  }
   if (!serviceKey) {
-    return respond(res, 503, 'missing_service_key', 'Vercel Environment Variable SUPABASE_SERVICE_ROLE_KEY is not set.');
+    return respond(res, 503, 'missing_service_key', 'Vercel Environment Variable SUPABASE_SERVICE_ROLE_KEY is not set.', { debug_env: envDebug });
   }
   if (!process.env.GROQ_API_KEY) {
-    return respond(res, 503, 'missing_server_key', 'Vercel Environment Variable GROQ_API_KEY is not set.');
+    return respond(res, 503, 'missing_server_key', 'Vercel Environment Variable GROQ_API_KEY is not set.', { debug_env: envDebug });
   }
 
   try {
