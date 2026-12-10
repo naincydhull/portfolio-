@@ -17,8 +17,9 @@ Static HTML/CSS/JS site with a Supabase backend for editable content, projects, 
 |---|---|
 | `index.html` | Public portfolio. Hero, About, Education + Skills, Projects, Contact, Footer. Loads content/projects from Supabase and falls back to hardcoded markup. |
 | `blog.html` | Blog front-end. Serves both `/blog` (list) and `/blog/<slug>` (single post) via pathname routing; `#slug` hash still works. Search + category filter, per-post SEO/JSON-LD, FAQ accordion, sanitized HTML content. Footer syncs brand/contact/settings from `site_content`. |
-| `vercel.json` | Vercel rewrites: `/blog` → `/blog.html`, `/blog/:slug` → `/blog.html`. Without it `/blog` is a 404 on Vercel. Render ignores it (Render serves `/blog` natively but 404s `/blog/<slug>`). |
+| `vercel.json` | Vercel rewrites: `/blog` → `/blog.html`, `/blog/:slug` → `/blog.html`. Plus `crons`: weekly `GET/POST /api/auto-post` (Monday 06:00 UTC). Without rewrites `/blog` is a 404 on Vercel. Render ignores both rewrites and crons. |
 | `api/generate.js` | Vercel Groq proxy. Requires `GROQ_API_KEY` and `ADMIN_EMAIL`; verifies the signed-in Supabase user's email before forwarding JSON-only requests. |
+| `api/auto-post.js` | Weekly cron handler. Auth: `Bearer CRON_SECRET`. Env: `SUPABASE_SERVICE_ROLE_KEY`, `GROQ_API_KEY`, `CRON_SECRET`. AI picks a new topic + writes full post → inserts `posts` as **draft** with tag `ai-weekly`. Skips if an `ai-weekly` post exists in last 7 days. No service-role key ever in source. |
 | `admin.html` | Admin panel (`noindex`). Supabase email/password login. Tabs: Dashboard, Profile, About, Education, Skills, Projects, Blog (with **✨ Blog Agent**), Contact, Settings, Messages. Live previews are click-to-edit. |
 | `setup.html` | One-time setup helper. Buttons open/copy the Supabase SQL (setup + 403 fix) prefilled. |
 | `setup.sql` | Source of truth for Supabase setup. Creates `site_content` + `posts`, fixes `projects`/`messages` grants + RLS, adds realtime, creates `project-images` storage bucket + policies. Safe to re-run. |
@@ -100,6 +101,6 @@ Tables:
 
 ## Verification
 
-- No package.json, linter, or typechecker exists (do not add one — Vercel would run `npm run build` and could break the static deploy). Verify with `node --check` on inline scripts and `api/generate.js`, duplicate-ID/HTML checks, and focused Blog Agent tests with stubbed Supabase/Groq requests. Finally, open the pages in a browser and check the console.
+- No package.json, linter, or typechecker exists (do not add one — Vercel would run `npm run build` and could break the static deploy). Verify with `node --check` on inline scripts and `api/*.js`, duplicate-ID/HTML checks, and focused Blog Agent tests with stubbed Supabase/Groq requests. Finally, open the pages in a browser and check the console.
 - Since Supabase is remote, avoid destructive SQL; setup scripts must stay idempotent (`if not exists`, `drop policy if exists`, `on conflict`).
 - Never commit real credentials, secrets, or service-role keys.

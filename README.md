@@ -11,7 +11,8 @@ Aspiring Digital Marketer | Building with AI tools |
 | `admin.html` | The admin panel (open it as `your-site/admin.html`) |
 | `setup.sql` | One-time Supabase setup — **run this first** |
 | `blog-seed.sql` | 7 ready-made blog posts — **run after `setup.sql`** (safe to re-run) |
-| `vercel.json` | Makes `/blog` and `/blog/<slug>` work on Vercel |
+| `vercel.json` | Makes `/blog` and `/blog/<slug>` work on Vercel + weekly AI draft cron |
+| `api/auto-post.js` | Weekly cron: AI picks a topic and writes a full blog **Draft** (zero click) |
 | `naincy-portfolio/` + `.zip` | Old packaged snapshot (not updated) |
 
 ## Admin panel
@@ -68,6 +69,9 @@ Saving a project updates the admin list and preview immediately (no page reload)
 - Render serves `/blog` on its own but cannot serve `/blog/<slug>` (it ignores `vercel.json`); use the Vercel link for single posts.
 - Posts can be edited in **admin → Blog**: rich text, categories, SEO title/description, FAQs, draft/schedule/publish toggle.
 - New posts can be drafted with the **✨ Blog Agent** (Groq AI) — outline first, full draft second; you always review and tick **Facts Checked** before publishing.
+- **Weekly AI autopilot (zero click):** every Monday ~11:30 AM IST, Vercel cron hits `/api/auto-post` → AI chooses a **new topic itself** and writes a complete post → saved as **Draft** (tag `ai-weekly`). Open **admin → Blog**, review, then Publish. Skips automatically if an AI draft already exists in the last 7 days.
+  - Required Vercel env vars: `GROQ_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Settings → API → **service_role**), `CRON_SECRET` (any strong random string you create — never commit it).
+  - Manual test: `curl -X POST https://naincydhull-portfolio.vercel.app/api/auto-post -H "Authorization: Bearer YOUR_CRON_SECRET"`
 - Vercel → Project → **Settings → Environment Variables**: set `GROQ_API_KEY` to your Groq API key and `ADMIN_EMAIL` to the exact email used for the Supabase admin login, then redeploy. Do not paste the Groq key into source files. The optional local browser key works as a fallback but is less private.
 - `noindex` posts get `<meta name="robots" content="noindex,nofollow">`; every post shows a small author box, and a missing cover falls back to `og-image.jpg`.
 

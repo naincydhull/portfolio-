@@ -1,4 +1,10 @@
 {
+  "crons": [
+    {
+      "path": "/api/auto-post",
+      "schedule": "0 6 * * 1"
+    }
+  ],
   "rewrites": [
     { "source": "/blog", "destination": "/blog.html" },
     { "source": "/blog/:slug", "destination": "/blog.html" }
