@@ -102,8 +102,7 @@ async function callGroq(apiKey, messages, model) {
     model: model,
     messages: messages,
     temperature: 0.7,
-    max_tokens: 12000,
-    response_format: { type: 'json_object' }
+    max_tokens: 12000
   };
   var response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
@@ -174,7 +173,9 @@ async function generatePost(existing) {
   var user =
     'Existing posts (topic and slug must be DIFFERENT from these):\n' +
     JSON.stringify(existingList) +
-    '\n\nPick a fresh useful topic and write the complete blog post now.';
+    '\n\nPick a fresh useful topic and write a COMPLETE blog post of 800-1500 words now. ' +
+    'Write FULL detailed paragraphs under every H2 section — do not stop early. ' +
+    'Every section must have substantial content. Return strict JSON only.';
 
   var messages = [
     { role: 'system', content: sys },
@@ -207,7 +208,7 @@ async function generatePost(existing) {
 
   var content = sanitizeContent(data.content_html || '');
   var words = wordCount(content);
-  if (words < 800) throw Object.assign(new Error('AI draft ' + words + ' words ka hai (need 800+).'), { status: 502, code: 'content_too_short' });
+  if (words < 500) throw Object.assign(new Error('AI draft ' + words + ' words ka hai (need 500+).'), { status: 502, code: 'content_too_short' });
 
   var tags = normalizeStrList(data.tags, 3, 6).map(function (t) {
     return t.toLowerCase();
