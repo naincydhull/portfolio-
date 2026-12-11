@@ -188,6 +188,97 @@ async function findAndStoreCover(svcKey, keyword) {
   return { url: url, thumb: best.thumb, tags: best.tags, keyword: cleanKeyword(keyword) };
 }
 
+async function rest(method, path, svcKey, body) {
+  var headers = {
+    apikey: svcKey,
+    Authorization: 'Bearer ' + svcKey,
+    'Content-Type': 'application/json'
+  };
+  if (method === 'POST' || method === 'PATCH' || method === 'PUT') headers.Prefer = 'return=representation';
+  var opts = { method: method, headers: headers };
+  if (body) opts.body = JSON.stringify(body);
+  var r = await fetch(SUPABASE_URL + '/rest/v1/' + path, opts);
+  var data = null;
+  try { data = await r.json(); } catch (e) {}
+  if (!r.ok) {
+    var err = new Error((data && (data.message || data.hint)) || ('Supabase HTTP ' + r.status));
+    err.status = r.status >= 400 && r.status < 600 ? r.status : 502;
+    err.code = 'supabase_error';
+    throw err;
+  }
+  return data;
+}
+
+async function backfillPlan(svcKey) {
+  var rows = await rest(
+    'GET',
+    'posts?select=id,slug,title,focus_keyword,image_alt,cover_url&cover_url=is.null&order=created_at.asc&limit=50',
+    svcKey
+  );
+  if (!Array.isArray(rows)) rows = [];
+  var proposals = [];
+  for (var i = 0; i < rows.length; i++) {
+    var p = rows[i];
+    var keyword = cleanKeyword(p.focus_keyword) || cleanKeyword(p.title);
+    var line = {
+      slug: p.slug,
+      title: p.title,
+      keyword: keyword,
+      image_url: null,
+      tags: '',
+      error: null
+    };
+    if (!keyword) {
+      line.error = 'no keyword';
+      proposals.push(line);
+      continue;
+    }
+    try {
+      var hits = await searchPixabay(keyword, 8);
+      if (hits[0]) {
+        line.image_url = hits[0].large;
+        line.tags = hits[0].tags;
+      } else {
+        line.error = 'no landscape results';
+      }
+    } catch (e) {
+      line.error = e.message || 'search failed';
+    }
+    proposals.push(line);
+    await new Promise(function (r) { setTimeout(r, 200); });
+  }
+  return proposals;
+}
+
+async function backfillApply(svcKey, proposals) {
+  if (!Array.isArray(proposals)) {
+    var err = new Error('proposals array required.');
+    err.status = 400;
+    err.code = 'invalid_proposals';
+    throw err;
+  }
+  var saved = 0;
+  var failed = [];
+  for (var i = 0; i < proposals.length; i++) {
+    var prop = proposals[i];
+    if (!prop || !prop.slug || !prop.image_url) continue;
+    try {
+      var stored = await storePixabayImage(svcKey, prop.image_url, prop.keyword || prop.title || prop.slug);
+      var alt = cleanKeyword(prop.tags) || String(prop.title || '').trim().slice(0, 100) || null;
+      await rest(
+        'PATCH',
+        'posts?slug=eq.' + encodeURIComponent(prop.slug),
+        svcKey,
+        { cover_url: stored, image_alt: alt, updated_at: new Date().toISOString() }
+      );
+      saved++;
+    } catch (e) {
+      failed.push({ slug: prop.slug, error: e.message || 'failed' });
+    }
+  }
+  return { saved: saved, failed: failed, total: proposals.length };
+}
+
 async function verifyAdmin(req) {
   var auth = String(req.headers.authorization || '');
   var token = auth.match(/^Bearer\s+(.+)$/i);
@@ -271,7 +362,22 @@ module.exports = async function (req, res) {
       return res.status(200).json({ ok: true, url: found.url, keyword: found.keyword, tags: found.tags });
     }
 
-    return respond(res, 400, 'invalid_mode', 'mode must be search, store, or find.');
+    if (mode === 'backfill') {
+      if (!svcKey) return respond(res, 503, 'missing_service_key', 'Vercel Environment Variable SUPABASE_SERVICE_ROLE_KEY is not set.');
+      var plan = await backfillPlan(svcKey);
+      return res.status(200).json({ ok: true, apply: false, count: plan.length, proposals: plan });
+    }
+
+    if (mode === 'backfill-apply') {
+      if (!svcKey) return respond(res, 503, 'missing_service_key', 'Vercel Environment Variable SUPABASE_SERVICE_ROLE_KEY is not set.');
+      if (body.confirm !== true && body.confirm !== 'yes') {
+        return respond(res, 400, 'confirm_required', 'Send confirm:true only after reviewing the dry-run list.');
+      }
+      var result = await backfillApply(svcKey, body.proposals);
+      return res.status(200).json({ ok: true, apply: true, saved: result.saved, failed: result.failed, total: result.total });
+    }
+
+    return respond(res, 400, 'invalid_mode', 'mode must be search, store, find, backfill, or backfill-apply.');
   } catch (error) {
     var status = error && error.status && error.status >= 400 && error.status < 600 ? error.status : 500;
     var code = (error && error.code) || 'pixabay_failed';
@@ -283,8 +389,10 @@ module.exports.searchCandidates = searchCandidates;
 module.exports.storePixabayImage = storePixabayImage;
 module.exports.findAndStoreCover = findAndStoreCover;
 module.exports.cleanKeyword = cleanKeyword;
+module.exports.backfillPlan = backfillPlan;
+module.exports.backfillApply = backfillApply;
 
 module.exports.config = {
-  api: { bodyParser: { sizeLimit: '2mb' } },
+  api: { bodyParser: { sizeLimit: '4mb' } },
   maxDuration: 60
 };
