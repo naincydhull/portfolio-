@@ -2145,7 +2145,7 @@ function renderChecklist(){
   });
   var sum=el('li',pass===items.length?'ok':'bad','Score: '+pass+'/'+items.length+' — '+(pass===items.length?'sab green ✓':'kuch points pending'));
   ul.appendChild(sum);
-  $('#postSaveBtn').disabled=$('#b_status').value!=='draft'&&pass!==20;
+  $('#postSaveBtn').disabled=pass!==20;
   $('#postDraftBtn').disabled=false;
   return {passed:pass,total:items.length,items:items};
 }
@@ -2217,8 +2217,9 @@ function updateSlugPrev(){
 }
 function syncStatusBtn(){
   var s=$('#b_status').value;
-  $('#postSaveBtn').textContent=s==='draft'?'Save draft':s==='scheduled'?'Schedule':'Publish';
-  $('#postDraftBtn').hidden=(s==='draft');
+  $('#postSaveBtn').textContent=s==='scheduled'?'Schedule':'Publish';
+  $('#postDraftBtn').hidden=false;
+  $('#postDraftBtn').textContent='Save draft';
   var w=$('#b_schedWrap');if(w)w.hidden=(s!=='scheduled');
 }
 var BLOG_DRAFT_KEY='naincyBlogEditorDraft',blogAutosaveTimer=null;
@@ -2326,8 +2327,8 @@ function openPostEditor(p,skipRestore){
   $('#b_scheduledAt').value=p&&p.scheduled_at?toLocalInput(p.scheduled_at):'';
   $('#b_factsChecked').checked=!!(p&&p.facts_checked);
   $('#b_noindex').checked=!!(p&&p.noindex);
-  $('#b_readTick').checked=false;
-  $('#b_imgTick').checked=false;
+  $('#b_readTick').checked=!!(p&&p.facts_checked);
+  $('#b_imgTick').checked=!!(p&&p.facts_checked);
   $('#b_updatedPrev').textContent=p&&p.updated_at?('Last updated: '+fmtDate(p.updated_at)):'';
   $('#b_metaTitle').value=(p&&p.meta_title)||'';
   $('#b_metaDesc').value=(p&&p.meta_description)||'';
