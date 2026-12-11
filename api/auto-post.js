@@ -209,7 +209,7 @@ async function generatePost(existing) {
 
   var content = sanitizeContent(data.content_html || '');
   var words = wordCount(content);
-  if (words < 500) throw Object.assign(new Error('AI draft ' + words + ' words ka hai (need 500+).'), { status: 502, code: 'content_too_short' });
+  if (words < 500) throw Object.assign(new Error('AI post ' + words + ' words ka hai (need 500+).'), { status: 502, code: 'content_too_short' });
 
   var tags = normalizeStrList(data.tags, 3, 6).map(function (t) {
     return t.toLowerCase();
@@ -268,7 +268,7 @@ async function generatePost(existing) {
     meta_title: String(data.meta_title || title).trim().slice(0, 60),
     meta_description: String(data.meta_description || '').trim().slice(0, 160) || stripTags(content).slice(0, 155),
     faqs: faqs,
-    status: 'draft',
+    status: 'published',
     published_at: now,
     focus_keyword: String(data.focus_keyword || '').trim().slice(0, 80) || null,
     experience_notes: [],
@@ -328,7 +328,7 @@ module.exports = async function (req, res) {
       return Array.isArray(p.tags) && p.tags.indexOf(AI_TAG) >= 0;
     });
     if (already) {
-      return res.status(200).json({ ok: true, skipped: true, reason: 'AI draft already exists in the last 7 days.' });
+      return res.status(200).json({ ok: true, skipped: true, reason: 'AI post already exists in the last 7 days.' });
     }
 
     var existing = await supabaseRest(
@@ -354,8 +354,8 @@ module.exports = async function (req, res) {
       model: generated.model,
       image_keyword: generated.image_keyword,
       cover_url: generated.cover_url,
-      status: 'draft',
-      message: 'Weekly AI draft created. Review it in Admin → Blog, then Publish.'
+      status: 'published',
+      message: 'Weekly AI post published automatically to /blog.'
     });
   } catch (error) {
     var status = error && error.status && error.status >= 400 && error.status < 600 ? error.status : 500;
