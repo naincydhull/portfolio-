@@ -209,6 +209,35 @@ async function rest(method, path, svcKey, body) {
   return data;
 }
 
+function backfillKeyword(p) {
+  var fk = cleanKeyword(p.focus_keyword);
+  if (fk && fk.split(' ').length <= 5) return fk;
+  var stop = {
+    a: 1, an: 1, the: 1, to: 1, for: 1, of: 1, on: 1, in: 1, with: 1, and: 1, or: 1,
+    how: 1, i: 1, why: 1, every: 1, needs: 1, get: 1, your: 1, my: 1, me: 1,
+    use: 1, does: 1, do: 1, can: 1, you: 1, we: 1, it: 1, is: 1, are: 1, be: 1,
+    a: 1, by: 1, at: 1, as: 1, from: 1, into: 1, when: 1, what: 1, which: 1,
+    practical: 1, guide: 1, basics: 1, steps: 1, faster: 1, show: 1, name: 1
+  };
+  var words = cleanKeyword(p.title || fk).toLowerCase().split(' ').filter(Boolean);
+  var kept = [];
+  for (var i = 0; i < words.length; i++) {
+    var w = words[i].replace(/[^a-z0-9-]/g, '');
+    if (!w || stop[w]) continue;
+    if (kept.indexOf(w) >= 0) continue;
+    kept.push(w);
+    if (kept.length >= 4) break;
+  }
+  if (fk) {
+    var fkw = fk.toLowerCase().split(' ').filter(Boolean);
+    for (var j = 0; j < fkw.length && kept.length < 4; j++) {
+      var fw = fkw[j].replace(/[^a-z0-9-]/g, '');
+      if (fw && !stop[fw] && kept.indexOf(fw) < 0) kept.push(fw);
+    }
+  }
+  return kept.join(' ') || fk || cleanKeyword(p.title).slice(0, 60);
+}
+
 async function backfillPlan(svcKey) {
   var rows = await rest(
     'GET',
@@ -219,7 +248,7 @@ async function backfillPlan(svcKey) {
   var proposals = [];
   for (var i = 0; i < rows.length; i++) {
     var p = rows[i];
-    var keyword = cleanKeyword(p.focus_keyword) || cleanKeyword(p.title);
+    var keyword = backfillKeyword(p);
     var line = {
       slug: p.slug,
       title: p.title,
