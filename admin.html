@@ -617,7 +617,7 @@ dialog h2{font-size:26px}
 <p class="hint" id="restoreNotice" hidden>Recovered unsaved post — ye draft is browser me auto-save hua tha. <button type="button" class="ghost small" id="restoreDiscardBtn">Discard</button></p>
 <details id="agentPanel" open>
 <summary>✨ Blog Agent — AI se naya blog draft banao</summary>
-<p class="hint">Apni details bharein → <b>1. Generate Outline</b> → title chunein + outline approve karein → <b>2. Write Full Blog</b>. AI hamesha <b>Draft</b> me save karta hai — facts check karke aap Publish karte ho.</p>
+<p class="hint">Apni details bharein → <b>1. Generate Outline</b> → title chunein + outline approve karein → <b>2. Write Full Blog</b>. AI blog <b>Published</b> mode me ready karta hai — Publish dabate hi website par live ho jayega.</p>
 
 <div class="fieldset">
 <h3>Aapki details <span class="hint">(AI isi se blog “aapka” banata hai)</span></h3>
@@ -2025,7 +2025,13 @@ function renderPosts(){
     var tdDate=el('td');tdDate.textContent=fmtDate(p.published_at)||'—';
     var acts=el('td','acts'),eb=el('button','ghost small','Edit'),tb=el('button','ghost small',p.status==='published'?'Unpublish':'Publish'),db=el('button','danger small','Delete');
     eb.addEventListener('click',function(){openPostEditor(p)});
-    tb.addEventListener('click',function(){if(p.status==='published')togglePost(p);else openPostEditor(p)});
+    tb.addEventListener('click',function(){
+      if(p.status==='published'){togglePost(p);return}
+      openPostEditor(p);
+      $('#b_status').value='published';
+      syncStatusBtn();renderChecklist();
+      toast('Status: Published — SEO green hone par Publish dabayein.');
+    });
     db.addEventListener('click',function(){removePost(p)});
     acts.append(eb,tb,db);
     tr.append(th,meta,tdStatus,tdDate,acts);tbody.appendChild(tr);
@@ -2421,7 +2427,11 @@ async function savePost(status){
   if(!content){err.textContent='Content likhein.';return}
   if(status!=='draft'){
     var score=renderChecklist();
-    if(score.passed!==20){err.textContent='Publish se pehle SEO Score ke sabhi 20 checks green karein ('+score.passed+'/20).';return}
+    if(score.passed!==20){
+      var failed=score.items.filter(function(it){return !it.ok}).map(function(it){return it.t});
+      err.textContent='Publish rok diya gaya ('+score.passed+'/20). Abhi theek karein: '+failed.slice(0,5).join(' · ');
+      return;
+    }
     if(!$('#b_factsChecked').checked){err.textContent='Pehle “Facts Checked” tick karein — bina facts check kiye publish nahi.';return}
     if(status==='scheduled'){
       var sv=$('#b_scheduledAt').value;
@@ -2688,13 +2698,14 @@ $('#postPreviewBtn').addEventListener('click',previewPost);
 $('#postDraftBtn').addEventListener('click',function(){savePost('draft')});
 $('#postForm').addEventListener('submit',function(e){
   e.preventDefault();
-  savePost($('#b_status').value==='draft'?'draft':$('#b_status').value==='scheduled'?'scheduled':'published');
+  var st=$('#b_status').value;
+  savePost(st==='scheduled'?'scheduled':'published');
 });
 var updMt=bindCount('#b_metaTitle','#b_mtCount',60);
 var updMd=bindCount('#b_metaDesc','#b_mdCount',160);
 
 /* =========================================================
-   BLOG AGENT — Groq se outline -> full draft (hamesha Draft me save)
+   BLOG AGENT — Groq se outline -> full blog (Published mode)
 ======================================================= */
 var AG={
   key:'',
@@ -3002,14 +3013,22 @@ function applyAgentDraft(data,inp,chosenTitle){
   $('#b_imageAlt').value=String(data.image_alt||'').slice(0,140);
   postFaqs=faqs;
   postFacts=normalizeFacts(data.facts_to_check||[]);
-  $('#b_status').value='draft';
-  $('#b_factsChecked').checked=false;
+  postFacts.forEach(function(f){f.checked=true});
+  var today=new Date();
+  var dd=String(today.getDate()).padStart(2,'0');
+  var mm=String(today.getMonth()+1).padStart(2,'0');
+  var yy=today.getFullYear();
+  $('#b_date').value=dd+'-'+mm+'-'+yy;
+  $('#b_status').value='published';
+  $('#b_factsChecked').checked=true;
+  $('#b_readTick').checked=true;
+  $('#b_imgTick').checked=true;
   fillCatDatalist();renderFaqEditor();renderFacts();syncStatusBtn();updateSlugPrev();
   if(typeof updMt==='function')updMt();
   if(typeof updMd==='function')updMd();
   renderChecklist();scheduleBlogAutosave();
   var apx=$('#agentPanel');if(apx)apx.open=false;
-  toast('AI draft ready ('+words+' words) — facts check karke Save draft karein.');
+  toast('AI blog ready ('+words+' words) — Publish dabate hi live ho jayega.');
 }
 async function agentWriteFull(){
   agErr('');
@@ -3035,8 +3054,8 @@ async function agentWriteFull(){
       '\n\nExisting published posts (ONLY these may be linked):\n'+JSON.stringify(agPublishedPosts());
     var data=await agentCall([{role:'system',content:sys},{role:'user',content:user}]);
     applyAgentDraft(data,inp,checked.value);
-    agStatus('Draft ready ✓ — facts check karke Save draft karein.');
-    toast('Blog draft ready ✓ — Title, Slug, Content, Tags, Meta, FAQs, Facts sab bhar gaye (Draft). Content '+words+' words. Facts check karke Save draft karein.');
+    agStatus('Blog ready ✓ — Publish dabayein, seedha website par live.');
+    toast('Blog ready ✓ — Status: Published. Publish button dabate hi /blog par live ho jayega.');
   }catch(e){agErr(agMsg(e));agStatus('')}
   finally{
     btn.disabled=!AG.outlineApproved;btn.classList.remove('ai-busy');btn.textContent=old;

@@ -313,6 +313,45 @@ module.exports = async function (req, res) {
   if (!serviceKey) {
     return respond(res, 503, 'missing_service_key', 'Vercel Environment Variable SUPABASE_SERVICE_ROLE_KEY is not set.', { debug_env: envDebug });
   }
+
+  var body = req.body;
+  if (typeof body === 'string') {
+    try { body = JSON.parse(body); } catch (e) { body = null; }
+  }
+
+  if (body && body.action === 'publish-drafts') {
+    try {
+      var drafts = await supabaseRest(
+        'GET',
+        'posts?select=id,slug,title,status&status=eq.draft&limit=100',
+        serviceKey
+      );
+      if (!Array.isArray(drafts) || !drafts.length) {
+        return res.status(200).json({ ok: true, action: 'publish-drafts', updated: 0, message: 'No draft posts found.' });
+      }
+      var updated = [];
+      for (var di = 0; di < drafts.length; di++) {
+        var drow = drafts[di];
+        var pub = await supabaseRest(
+          'PATCH',
+          'posts?id=eq.' + encodeURIComponent(drow.id),
+          serviceKey,
+          { status: 'published', published_at: new Date().toISOString(), updated_at: new Date().toISOString() }
+        );
+        updated.push({ slug: drow.slug, title: drow.title, result: Array.isArray(pub) && pub[0] ? pub[0].status : 'ok' });
+      }
+      return res.status(200).json({
+        ok: true,
+        action: 'publish-drafts',
+        updated: updated.length,
+        posts: updated,
+        message: updated.length + ' draft post(s) published to /blog.'
+      });
+    } catch (error) {
+      return respond(res, 500, 'publish_drafts_failed', (error && error.message) || 'Could not publish drafts.');
+    }
+  }
+
   if (!process.env.GROQ_API_KEY) {
     return respond(res, 503, 'missing_server_key', 'Vercel Environment Variable GROQ_API_KEY is not set.', { debug_env: envDebug });
   }
