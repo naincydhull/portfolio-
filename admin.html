@@ -2059,10 +2059,18 @@ var editingPost=null,postCover='',postFaqs=[],slugTouched=false,postFacts=[];
 function normalizeFacts(v){
   if(!v)return [];
   var list=v;
-  if(typeof v==='string'){try{list=JSON.parse(v)}catch(e){return []}}
+  if(typeof v==='string'){
+    var s=v.trim();
+    if(!s)return [];
+    try{list=JSON.parse(s)}catch(e){list=s.split(/\n+/)}
+  }
   if(!Array.isArray(list))return [];
-  return list.map(function(f){return {fact:String((f&&f.fact)||''),checked:!!(f&&f.checked)}})
-    .filter(function(f){return f.fact});
+  return list.map(function(f){
+    if(typeof f==='string')return {fact:f.trim(),checked:false};
+    if(!f||typeof f!=='object')return {fact:'',checked:false};
+    var text=String(f.fact||f.text||f.value||f.title||'').trim();
+    return {fact:text,checked:!!(f.checked===true||f.checked==='true'||f.checked===1)};
+  }).filter(function(f){return f.fact});
 }
 function renderFacts(){
   var box=$('#b_factsList');if(!box)return;
@@ -2106,7 +2114,7 @@ function checklistItems(){
   function inH2(){return !!kw&&h2s.indexOf(kw)>=0}
   function inMetaD(){return !!kw&&metaD.toLowerCase().indexOf(kw)>=0}
   var unique=!posts.some(function(p){return p.slug===slug&&(!editingPost||p.id!==editingPost.id)});
-  var allFacts=postFacts.every(function(f){return f.checked});
+  var allFacts=postFacts.length>0&&postFacts.every(function(f){return f.checked});
   return [
     {ok:inTitle(),t:'Focus keyword title me hai'},
     {ok:inSlug(),t:'Focus keyword slug me hai'},
@@ -2299,7 +2307,17 @@ function restoreBlogAutosave(){
   return true;
 }
 addEventListener('pagehide',saveBlogAutosave);
-function openPostEditor(p,skipRestore){
+async function openPostEditor(p,skipRestore){
+  if(p&&p.id){
+    try{
+      var fresh=await sb.from('posts').select('*').eq('id',p.id).single();
+      if(!fresh.error&&fresh.data){
+        p=fresh.data;
+        var pi=-1;for(var fi=0;fi<posts.length;fi++){if(posts[fi].id===p.id){pi=fi;break}}
+        if(pi>=0)posts[pi]=p;
+      }
+    }catch(fe){console.warn('admin: refresh post failed',fe)}
+  }
   editingPost=p||null;
   postCover=(p&&p.cover_url)||'';
   postFaqs=normalizeFaqList(p&&p.faqs);
