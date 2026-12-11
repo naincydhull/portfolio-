@@ -13,13 +13,13 @@
 <meta property="og:title" content="Blog | Naincy Dhull">
 <meta property="og:description" content="Digital marketing, SEO, websites, AI tools and lessons from building for the web.">
 <meta property="og:url" content="https://naincydhull-portfolio.vercel.app/blog">
-<meta property="og:image" content="https://naincydhull-portfolio.vercel.app/og-image.jpg">
+<meta property="og:image" content="https://naincydhull-portfolio.vercel.app/og-cover.svg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Blog | Naincy Dhull">
 <meta name="twitter:description" content="Digital marketing, SEO, websites, AI tools and lessons from building for the web.">
-<meta name="twitter:image" content="https://naincydhull-portfolio.vercel.app/og-image.jpg">
+<meta name="twitter:image" content="https://naincydhull-portfolio.vercel.app/og-cover.svg">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -51,6 +51,14 @@ main{max-width:1000px;margin:0 auto;padding:72px 24px 90px}
 .post-card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);overflow:hidden;transition:transform .25s ease,box-shadow .25s ease}
 .post-card:hover{transform:translateY(-6px);box-shadow:0 16px 32px rgba(74,63,56,.14)}
 .post-cover{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#efe4d2}
+.gen-cover{display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:22px;color:#f7efe3;background:linear-gradient(135deg,#2c241c 0%,#5a4636 55%,#8b6f4e 100%);box-sizing:border-box;overflow:hidden;position:relative}
+.gen-cover::after{content:'';position:absolute;width:220px;height:220px;border-radius:50%;background:#c4a574;opacity:.14;top:-60px;right:-40px;pointer-events:none}
+.gen-cover[data-tone='1']{background:linear-gradient(135deg,#1a2744 0%,#2f4a6e 55%,#5b7ea6 100%)}
+.gen-cover[data-tone='2']{background:linear-gradient(135deg,#1e3328 0%,#2f5240 55%,#5a8a6e 100%)}
+.gen-cover[data-tone='3']{background:linear-gradient(135deg,#3a2430 0%,#6b3d52 55%,#a66b7e 100%)}
+.gen-cover .gen-cat{font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:.9;align-self:flex-start;background:rgba(255,255,255,.16);padding:5px 12px;border-radius:999px;position:relative;z-index:1}
+.gen-cover .gen-title{font-family:'Playfair Display',Georgia,serif;font-size:clamp(18px,2.4vw,28px);line-height:1.3;margin:0;position:relative;z-index:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#postCoverGen{margin:0 0 30px;border-radius:16px;box-shadow:0 16px 34px rgba(74,63,56,.2);aspect-ratio:16/9;min-height:220px}
 .pc-body{padding:22px 22px 24px;display:flex;flex-direction:column;gap:10px;flex:1}
 .post-meta{font-size:12.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--brand)}
 .post-card h2{font-family:'Playfair Display',serif;font-size:26px;line-height:1.25;margin:0}
@@ -176,6 +184,7 @@ main{padding:48px 20px 64px}
 <h1 id="postTitle"></h1>
 <p id="postExcerpt" class="lead"></p>
 <img id="postCover" alt="" hidden>
+<div id="postCoverGen" class="post-cover gen-cover" hidden></div>
 <div id="postBody"></div>
 <section id="faqWrap" hidden aria-label="Frequently asked questions">
 <h2 class="faq-h">Frequently asked questions</h2>
@@ -382,10 +391,10 @@ function applyListSEO(){
   setMeta('property','og:title',DEFAULT_TITLE);
   setMeta('property','og:description',DEFAULT_DESC);
   setMeta('property','og:url',listUrl());
-  setMeta('property','og:image',BASE+'/og-image.jpg');
+  setMeta('property','og:image',BASE+'/og-cover.svg');
   setMeta('name','twitter:title',DEFAULT_TITLE);
   setMeta('name','twitter:description',DEFAULT_DESC);
-  setMeta('name','twitter:image',BASE+'/og-image.jpg');
+  setMeta('name','twitter:image',BASE+'/og-cover.svg');
   dropJSONLD('postJSONLD');dropJSONLD('faqJSONLD');
   setRobots(false);
 }
@@ -401,7 +410,7 @@ function applyPostSEO(p){
   var title=String(p.meta_title||p.title||'Post').trim();
   var desc=String(p.meta_description||p.excerpt||DEFAULT_DESC).trim();
   var canon=postCanonical(p.slug);
-  var img=absUrl(p.cover_url)||BASE+'/og-image.jpg';
+  var img=absUrl(p.cover_url)||BASE+'/og-cover.svg';
   document.title=title;
   setMeta('name','description',desc);
   setCanonical(canon);
@@ -476,14 +485,33 @@ function renderFaqs(v){
     box.appendChild(d);
   });
 }
+function genTone(p){
+  var s=String(p.category||p.title||'x');
+  var n=0;for(var i=0;i<s.length;i++)n=(n+s.charCodeAt(i))%4;
+  return String(n);
+}
+function genCoverEl(p,cls){
+  var d=document.createElement('div');
+  d.className='post-cover gen-cover'+(cls?' '+cls:'');
+  d.setAttribute('data-tone',genTone(p));
+  var cat=String(p.category||'').trim();
+  if(cat){var c=document.createElement('span');c.className='gen-cat';c.textContent=cat;d.appendChild(c)}
+  var t=document.createElement('span');t.className='gen-title';t.textContent=p.title||'Untitled';d.appendChild(t);
+  return d;
+}
 function makeCard(p){
   var a=document.createElement('a');
   a.className='post-card';
   a.href=postHref(p.slug);
-  var coverSrc=absUrl(p.cover_url)||BASE+'/og-image.jpg';
-  var im=document.createElement('img');
-  im.className='post-cover';im.src=coverSrc;im.alt=p.image_alt||p.title||'';im.loading='lazy';
-  a.appendChild(im);
+  var coverSrc=absUrl(p.cover_url);
+  if(coverSrc){
+    var im=document.createElement('img');
+    im.className='post-cover';im.src=coverSrc;im.alt=p.image_alt||p.title||'';im.loading='lazy';
+    im.addEventListener('error',function(){a.replaceChild(genCoverEl(p),im)});
+    a.appendChild(im);
+  }else{
+    a.appendChild(genCoverEl(p));
+  }
   var body=document.createElement('div');body.className='pc-body';
   var meta=document.createElement('div');meta.className='pc-meta';
   var cat=String(p.category||'').trim();
@@ -554,11 +582,28 @@ function showPost(p){
   if(cat){catEl.textContent=cat;catEl.hidden=false;catDot.hidden=false}else{catEl.hidden=true;catDot.hidden=true}
   var ex=q('postExcerpt');
   if(p.excerpt){ex.textContent=p.excerpt;ex.hidden=false}else{ex.textContent='';ex.hidden=true}
-  var cover=q('postCover');
-  cover.src=absUrl(p.cover_url)||BASE+'/og-image.jpg';
-  cover.alt=p.image_alt||p.title||'';
-  cover.hidden=false;
-  delete cover.dataset.ph;
+  var cover=q('postCover'),coverGen=q('postCoverGen');
+  var coverSrc=absUrl(p.cover_url);
+  if(coverSrc){
+    cover.src=coverSrc;
+    cover.alt=p.image_alt||p.title||'';
+    cover.hidden=false;
+    delete cover.dataset.ph;
+    coverGen.setAttribute('data-tone',genTone(p));
+    coverGen.replaceChildren();
+    var gc0=String(p.category||'').trim();
+    if(gc0){var gcs0=document.createElement('span');gcs0.className='gen-cat';gcs0.textContent=gc0;coverGen.appendChild(gcs0)}
+    var gt0=document.createElement('span');gt0.className='gen-title';gt0.textContent=p.title||'Untitled';coverGen.appendChild(gt0);
+    coverGen.hidden=true;
+  }else{
+    cover.hidden=true;cover.removeAttribute('src');
+    coverGen.hidden=false;
+    coverGen.setAttribute('data-tone',genTone(p));
+    coverGen.replaceChildren();
+    var gc=String(p.category||'').trim();
+    if(gc){var gcs=document.createElement('span');gcs.className='gen-cat';gcs.textContent=gc;coverGen.appendChild(gcs)}
+    var gt=document.createElement('span');gt.className='gen-title';gt.textContent=p.title||'Untitled';coverGen.appendChild(gt);
+  }
   var ab=q('authorBox');
   if(ab){
     q('authorBoxName').textContent=p.author_name||'Naincy Dhull';
@@ -655,7 +700,9 @@ var coverImg=q('postCover');
 if(coverImg)coverImg.addEventListener('error',function(){
   if(this.dataset.ph)return;
   this.dataset.ph='1';
-  this.src=BASE+'/og-image.jpg';
+  this.hidden=true;
+  var gen=q('postCoverGen');
+  if(gen&&gen.getAttribute('data-tone')!==null)gen.hidden=false;
 });
 load();
 applySite();

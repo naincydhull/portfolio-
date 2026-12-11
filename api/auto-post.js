@@ -1,4 +1,5 @@
 var crypto = require('crypto');
+var pixabay = require('./pixabay');
 var SUPABASE_URL = 'https://jgieoxivnciypxxlnzuj.supabase.co';
 var ALLOWED_MODELS = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile'];
 var AI_TAG = 'ai-weekly';
@@ -242,7 +243,17 @@ async function generatePost(existing) {
     .split(' ')
     .slice(0, 5)
     .join(' ');
-  var coverUrl = await resolveCoverImage(imageKeyword, slug);
+
+  var coverUrl = null;
+  var svcKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (svcKey && imageKeyword) {
+    try {
+      var stored = await pixabay.findAndStoreCover(svcKey, imageKeyword);
+      coverUrl = stored && stored.url ? stored.url : null;
+    } catch (e) {
+      coverUrl = null;
+    }
+  }
 
   var payload = {
     slug: slug,
@@ -273,54 +284,6 @@ async function generatePost(existing) {
   return { payload: payload, model: model, words: words, topic: String(data.topic || title), image_keyword: imageKeyword, cover_url: coverUrl };
 }
 
-function safeHttpUrl(u) {
-  var s = String(u || '').trim();
-  if (/^https?:\/\//i.test(s)) return s;
-  return '';
-}
-
-async function resolveCoverImage(keyword, slug) {
-  var kw = String(keyword || '').trim().replace(/\s+/g, '+').slice(0, 60);
-  var localFallback = '/og-image.jpg';
-
-  if (kw) {
-    try {
-      var r = await fetch(
-        'https://api.openverse.org/v1/images/?q=' + encodeURIComponent(kw) +
-        '&page_size=6&license_type=commercial&mature=false&extension=jpg,png,jpeg,webp',
-        { signal: AbortSignal.timeout(8000), headers: { Accept: 'application/json' } }
-      );
-      if (r.ok) {
-        var data = await r.json();
-        var results = Array.isArray(data && data.results) ? data.results : [];
-        for (var i = 0; i < results.length; i++) {
-          var u = safeHttpUrl(results[i] && (results[i].url || results[i].thumbnail));
-          if (u) return u;
-        }
-      }
-    } catch (e) { /* fall through */ }
-
-    try {
-      var flickr = 'https://loremflickr.com/1200/630/' + encodeURIComponent(kw.replace(/\s+/g, ',')) + '?lock=' +
-        Math.abs(hashStr(String(slug || kw))) % 100000;
-      var head = await fetch(flickr, { method: 'HEAD', signal: AbortSignal.timeout(6000), redirect: 'follow' });
-      if (head.ok) {
-        var loc = head.headers.get('location') || flickr;
-        var finalUrl = safeHttpUrl(loc) || safeHttpUrl(flickr);
-        if (finalUrl) return finalUrl;
-      }
-    } catch (e) { /* fall through */ }
-  }
-
-  return localFallback;
-}
-
-function hashStr(s) {
-  var h = 0;
-  for (var i = 0; i < s.length; i++) h = ((h * 31) + s.charCodeAt(i)) >>> 0;
-  return h | 0;
-}
-
 module.exports = async function (req, res) {
   if (req.method !== 'GET' && req.method !== 'POST') {
     res.setHeader('Allow', 'GET, POST');
@@ -342,8 +305,7 @@ module.exports = async function (req, res) {
     CRON_SECRET: !!process.env.CRON_SECRET,
     SUPABASE_SERVICE_ROLE_KEY: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
     GROQ_API_KEY: !!process.env.GROQ_API_KEY,
-    GROQ_API_KEY_len: process.env.GROQ_API_KEY ? String(process.env.GROQ_API_KEY).length : 0,
-    GROQ_API_KEY_prefix: process.env.GROQ_API_KEY ? String(process.env.GROQ_API_KEY).slice(0, 4) : ''
+    PIXABAY_API_KEY: !!process.env.PIXABAY_API_KEY
   };
   if (req.query && (req.query.debug === '1' || req.query.debug === 'true')) {
     return res.status(200).json({ ok: true, debug_env: envDebug });

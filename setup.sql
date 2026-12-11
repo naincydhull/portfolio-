@@ -116,6 +116,25 @@ create policy "admin manage project images"
   using (bucket_id = 'project-images') with check (bucket_id = 'project-images');
 
 -- ------------------------------------------------------------
+-- 4b) Blog cover images bucket (Pixabay downloads -> public URL)
+-- ------------------------------------------------------------
+insert into storage.buckets (id, name, public)
+values ('blog-covers', 'blog-covers', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "public read blog covers" on storage.objects;
+create policy "public read blog covers"
+  on storage.objects for select
+  to anon, authenticated
+  using (bucket_id = 'blog-covers');
+
+drop policy if exists "admin manage blog covers" on storage.objects;
+create policy "admin manage blog covers"
+  on storage.objects for all
+  to authenticated
+  using (bucket_id = 'blog-covers') with check (bucket_id = 'blog-covers');
+
+-- ------------------------------------------------------------
 -- 5) Blog posts (blog.html)
 -- ------------------------------------------------------------
 create table if not exists public.posts (
