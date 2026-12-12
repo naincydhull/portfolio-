@@ -793,15 +793,21 @@ if(form){
     e.preventDefault();
     var nameIn=form.elements.namedItem('name');
     var v={name:String(nameIn&&nameIn.value||'').trim().slice(0,100),email:form.email.value.trim().slice(0,200),message:form.message.value.trim().slice(0,2000)};
+    if(!v.name||!v.email||!v.message){say('Please fill in name, email and message.',false);return}
     if(form.website&&form.website.value){say('Thank you! Your message has been sent.',true);form.reset();return}
     var last=0;try{last=+localStorage.getItem('lastMsgAt')||0}catch(_){}
     if(Date.now()-last<30000){say('Please wait a few seconds before sending another message.',false);return}
     btn.disabled=true;var old=btn.textContent;btn.textContent='Sending…';say('',true);
-    getClient().then(function(c){return c.from('messages').insert(v)}).then(function(r){
-      if(r&&r.error)throw r.error;
+    fetch(SB_URL+'/rest/v1/messages',{
+      method:'POST',
+      headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
+      body:JSON.stringify(v)
+    }).then(function(res){
+      if(!res.ok){return res.text().then(function(t){var m=t;try{m=JSON.parse(t).message||t}catch(_){}throw new Error(m||('HTTP '+res.status))})}
       try{localStorage.setItem('lastMsgAt',String(Date.now()))}catch(_){}
       form.reset();say('Thank you! Your message has been sent.',true);
-    }).catch(function(){
+    }).catch(function(err){
+      console.error('contact form:',err);
       say('Could not send it here, so your email app will open instead.',false);
       setTimeout(function(){mailFallback(v)},900);
     }).then(function(){btn.disabled=false;btn.textContent=old});
