@@ -65,7 +65,8 @@ main{max-width:1000px;margin:0 auto;padding:72px 24px 90px}
 .post-card p{margin:0;color:var(--mute);font-size:15.5px;line-height:1.7}
 .post-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:8px}
 .post-tags span{font-size:12.5px;padding:5px 12px;border:1px solid #cdbba0;border-radius:999px;background:rgba(255,255,255,.5);color:#4a3f38}
-.read-more{display:inline-flex;align-items:center;gap:8px;color:var(--brand);font-weight:500;font-size:15px;padding-top:6px}
+.read-more{display:inline-flex;align-items:center;gap:8px;color:var(--brand);font-weight:500;font-size:15px;padding-top:6px;flex-wrap:wrap}
+.read-more .rm-author{color:var(--mute);font-weight:400;font-size:13.5px}
 #postView{max-width:760px;margin:0 auto}
 .back-link{display:inline-flex;align-items:center;gap:8px;color:var(--brand);font-weight:500;margin-bottom:26px}
 #postView h1{font-family:'Playfair Display',serif;font-size:clamp(34px,5vw,48px);line-height:1.2;margin:14px 0 18px}
@@ -527,7 +528,13 @@ function makeCard(p){
     p.tags.forEach(function(t){var s=document.createElement('span');s.textContent=t;tg.appendChild(s)});
     body.appendChild(tg);
   }
-  var rm=document.createElement('span');rm.className='read-more';rm.textContent='Read post →';
+  var rm=document.createElement('span');rm.className='read-more';
+  var author=String(p.author_name||'Naincy Dhull').trim();
+  rm.appendChild(document.createTextNode('Read post →'));
+  if(author){
+    var by=document.createElement('span');by.className='rm-author';by.textContent='· '+author;
+    rm.appendChild(by);
+  }
   body.appendChild(rm);
   a.appendChild(body);
   return a;
