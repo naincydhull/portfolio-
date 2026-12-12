@@ -530,11 +530,12 @@ function makeCard(p){
   }
   var rm=document.createElement('span');rm.className='read-more';
   var author=String(p.author_name||'Naincy Dhull').trim();
-  rm.appendChild(document.createTextNode('Read post →'));
   if(author){
-    var by=document.createElement('span');by.className='rm-author';by.textContent='· '+author;
+    var by=document.createElement('span');by.className='rm-author';by.textContent=author;
     rm.appendChild(by);
+    rm.appendChild(document.createTextNode(' · '));
   }
+  rm.appendChild(document.createTextNode('Read post →'));
   body.appendChild(rm);
   a.appendChild(body);
   return a;
